@@ -74,34 +74,13 @@ const authOptions: NextAuthOptions = {
       return token;
     },
     async session({ session, token }) {
-      if (session?.user?.email) {
-        try {
-          const cleanEmail = session.user.email.toLowerCase().trim();
-          const dbUser = await prisma.user.findUnique({
-            where: { email: cleanEmail },
-            include: { tutorProfile: true },
-          });
-          if (dbUser) {
-            (session.user as any).id = dbUser.id;
-            (session.user as any).role = dbUser.tutorProfile ? 'TUTOR' : dbUser.role;
-            (session.user as any).phone = dbUser.phone || '';
-            (session.user as any).hasTutorProfile = Boolean(dbUser.tutorProfile);
-            if (dbUser.image) session.user.image = dbUser.image;
-          } else if (token?.id) {
-            (session.user as any).id = token.id;
-            (session.user as any).role = token.hasTutorProfile ? 'TUTOR' : (token.role || 'PARENT');
-            (session.user as any).phone = token.phone || '';
-            (session.user as any).hasTutorProfile = Boolean(token.hasTutorProfile);
-          }
-        } catch (err) {
-          console.error('[NEXTAUTH_SESSION_ERROR]:', err);
-          if (token?.id) {
-            (session.user as any).id = token.id;
-            (session.user as any).role = token.hasTutorProfile ? 'TUTOR' : (token.role || 'PARENT');
-            (session.user as any).phone = token.phone || '';
-            (session.user as any).hasTutorProfile = Boolean(token.hasTutorProfile);
-          }
-        }
+      // Read directly from signed JWT token to avoid redundant MySQL queries on every page load
+      if (session?.user && token?.id) {
+        (session.user as any).id = token.id;
+        (session.user as any).role = token.hasTutorProfile ? 'TUTOR' : (token.role || 'PARENT');
+        (session.user as any).phone = token.phone || '';
+        (session.user as any).hasTutorProfile = Boolean(token.hasTutorProfile);
+        if (token.picture) session.user.image = String(token.picture);
       }
       return session;
     },

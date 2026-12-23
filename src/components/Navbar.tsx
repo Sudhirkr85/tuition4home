@@ -88,7 +88,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
         .catch(() => {});
     };
     loadUnread();
-    const timer = setInterval(loadUnread, 10000);
+    const timer = setInterval(loadUnread, 30000);
     return () => {
       cancelled = true;
       clearInterval(timer);
