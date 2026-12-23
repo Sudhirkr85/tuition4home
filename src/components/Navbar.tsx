@@ -446,22 +446,37 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
         fontSize: '0.74rem',
         padding: '0.45rem 0',
       }}>
-        <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-            <ShieldCheck size={14} color="#2DD4BF" />
-            <span>Operated &amp; Verified by <strong>SSSAM Academy</strong> • Sector 14, Gurugram<span className="desktop-only-inline"> &amp; Delhi NCR</span></span>
+        <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.72rem', minWidth: 0 }}>
+            <ShieldCheck size={13} color="#2DD4BF" style={{ flexShrink: 0 }} />
+            <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              By <strong>SSSAM Academy</strong><span className="desktop-only-inline"> • Sector 14, Gurugram &amp; Delhi NCR</span>
+            </span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexShrink: 0 }}>
             <span style={{ display: 'none', color: '#CBD5E1' }} className="desktop-nav">
               📍 M24 Ground Floor, Old DLF Colony
             </span>
-            <a
-              href={`tel:${SSSAM_OFFICE_DETAILS.phones[0]}`}
-              style={{ color: '#67E8F9', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.74rem' }}
+            <Link
+              href="/help"
+              style={{
+                color: '#5EEAD4',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.3rem',
+                fontSize: '0.72rem',
+                textDecoration: 'none',
+                backgroundColor: 'rgba(94, 234, 212, 0.12)',
+                border: '1px solid rgba(94, 234, 212, 0.35)',
+                padding: '0.18rem 0.6rem',
+                borderRadius: '999px',
+                cursor: 'pointer',
+              }}
             >
-              <Phone size={13} className="phone-icon-animated" />
-              <span>Helpline: {SSSAM_OFFICE_DETAILS.phones[0]}</span>
-            </a>
+              <Phone size={11} />
+              <span>Help Center</span>
+            </Link>
           </div>
         </div>
       </div>

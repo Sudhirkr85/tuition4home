@@ -186,7 +186,7 @@ export default function PromoVideoModal({ video, onClose, onOpenBooking }: Promo
               </button>
             )}
             <a
-              href="tel:+919217031899"
+              href="/help"
               target="_blank"
               rel="noopener noreferrer"
               style={{
@@ -204,7 +204,7 @@ export default function PromoVideoModal({ video, onClose, onOpenBooking }: Promo
               }}
             >
               <MessageSquare size={16} />
-              <span>Support</span>
+              <span>Help</span>
             </a>
           </div>
         </div>

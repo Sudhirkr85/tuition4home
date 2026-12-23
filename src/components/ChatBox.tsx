@@ -691,30 +691,25 @@ export default function ChatBox({
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: '#0F766E', fontWeight: 600 }}>
               <ShieldCheck size={14} />
-              Official Support Helpline
+              Need help with this chat?
             </span>
-            {supportTel ? (
-              <a
-                href={`tel:${supportTel}`}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.3rem',
-                  fontWeight: 700,
-                  color: '#0F766E',
-                  textDecoration: 'none',
-                  backgroundColor: '#FFFFFF',
-                  border: '1px solid #99F6E4',
-                  padding: '0.2rem 0.6rem',
-                  borderRadius: '999px',
-                }}
-              >
-                <Phone size={12} />
-                {supportPhone}
-              </a>
-            ) : (
-              <span style={{ fontWeight: 700, color: '#0F766E' }}>{supportPhone}</span>
-            )}
+            <a
+              href="/help"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.3rem',
+                fontWeight: 700,
+                color: '#0F766E',
+                textDecoration: 'none',
+                backgroundColor: '#FFFFFF',
+                border: '1px solid #99F6E4',
+                padding: '0.2rem 0.65rem',
+                borderRadius: '999px',
+              }}
+            >
+              Open Help Center →
+            </a>
           </div>
         </div>
       )}

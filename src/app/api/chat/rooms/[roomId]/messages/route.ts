@@ -240,7 +240,7 @@ export async function POST(
 
     // Non-blocking Firebase Web Push notification (latest logged-in device)
     if (recipient?.fcmToken) {
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || 'http://localhost:3000';
+      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || 'https://tuitionforhome.com';
       const pushUrl = `${baseUrl.replace(/\/$/, '')}${recipient.dashboardPath}?tab=chats&roomId=${room.id}`;
       sendPushNotification({
         userId: recipient.id,

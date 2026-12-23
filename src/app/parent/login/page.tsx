@@ -305,16 +305,16 @@ function ParentLoginContent() {
           <h1 style={{
             fontSize: 'clamp(2rem, 3vw, 2.75rem)',
             fontWeight: 900,
-            color: '#0F172A',
+            color: '#FFFFFF',
             lineHeight: 1.2,
             letterSpacing: '-0.02em',
             marginBottom: '1rem',
           }}>
-            Your Child&apos;s Academic Growth, <span style={{ color: '#0F6E56' }}>Managed with Excellence.</span>
+            Your Child&apos;s Academic Growth, <span style={{ color: '#5EEAD4' }}>Managed with Excellence.</span>
           </h1>
 
-          <p style={{ fontSize: '0.95rem', color: '#475569', lineHeight: 1.6, maxWidth: '520px', marginBottom: '2.5rem' }}>
-            Find nearest verified educators by location, chat directly with teachers, and stay supported by our official SSSAM Academy helpline.
+          <p style={{ fontSize: '0.95rem', color: '#CBD5E1', lineHeight: 1.6, maxWidth: '520px', marginBottom: '2.5rem' }}>
+            Find nearest verified educators by location, chat directly with teachers, and get help anytime through our Help Center.
           </p>
 
           {/* Key Benefits Pillars */}

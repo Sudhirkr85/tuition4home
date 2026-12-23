@@ -70,6 +70,29 @@ TuitionForHome (managed by **SSSAM Academy**) is a **direct, location-based Pare
 
 ---
 
+## 📱 Phase 11: Firebase Push, Interactive Map Picker & Mobile UX Polish
+- [x] **Firebase Web Push (FCM):** Single latest-device token (`User.fcmToken`), `src/lib/firebase-admin.ts`, `src/lib/firebase-client.ts`, `public/firebase-messaging-sw.js`, and `POST /api/notifications/token`. Auto-clears expired tokens.
+- [x] **Modern WhatsApp-Style Chat (`src/components/ChatBox.tsx`):**
+  - 1.5s fast polling with 5s overlap window + deduplication + strict timestamp sort (zero skipped/out-of-order messages).
+  - Circular profile avatar + live green dot in header, bubbles with inline time + `✓✓`, and rounded pill composer.
+  - Toggleable **`ⓘ` Info** drawer (distance, locality, Support Helpline hidden by default until tapped).
+  - **Full-Screen (`⛶`)** toggle button (`100dvh × 100vw`).
+  - **Interactive Map Picker (`src/components/ChatLocationPicker.tsx`):** Tap `📍` to pick/drag GPS pin on Leaflet map, view reverse-geocoded address, and send clickable `Shared Location ↗` card.
+- [x] **Clean Mobile Navigation & Chat Lists:**
+  - Removed logged-out `Parent Login` link and duplicate `Find Teachers` button from `src/components/Navbar.tsx`; hides `For Teachers` card when logged in as a Parent.
+  - Added live **Chat icon + red unread count badge** & Avatar dot on **both desktop and mobile** navbars (opens `?tab=chats`).
+  - `/parent/dashboard`: zero-scroll 3-tab equal-width bar (`Chats`, `Profile`, `Reviews`); removed dead `My Tuition Requests`.
+  - `/tutor/profile`: `Chats` first with red unread badge + collapsible `More ▾` menu for remaining tabs.
+  - 2-line clean chat list previews (`Name + ~km + unread badge`, raw map URLs rendered as `📍 Shared Location`).
+- [x] **Auth, Support & Map Fixes:**
+  - **Continue with Google** moved to top on Parent Login, Tutor Register, and Tutor Login.
+  - Parent Login auto-verifies OTP on 6th digit, enforces phone step when missing, and redirects back to exact origin page.
+  - Public `WhatsApp` buttons replaced with **`Support` / `Call Support`** (`tel:+919217031899`) to prevent spam (internal Admin/Telegram WhatsApp links kept).
+  - Switched `RapidoStyleMap.tsx` back to clean watermark-free OpenStreetMap tiles.
+  - Dev-only fixed OTP `123456` (strictly guarded by `NODE_ENV !== 'production'` & missing `BREVO_API_KEY`).
+
+---
+
 ## 🏗️ Phase 1: Project Setup, Design System & Database Schema
 - [x] **Task 1.1:** Initialize Next.js 14 App Router project with TypeScript, ESLint, and Vanilla CSS in `./`.
 - [x] **Task 1.2:** Configure `package.json` with production dependencies (`prisma`, `@prisma/client`, `next-auth`, `bcryptjs`, `lucide-react`, `canvas-confetti`).

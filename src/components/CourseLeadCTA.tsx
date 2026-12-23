@@ -126,7 +126,7 @@ export default function CourseLeadCTA({
             <span>Support Helpline</span>
           </a>
           <a
-            href="tel:+919217031899"
+            href="/help"
             target="_blank"
             rel="noopener noreferrer"
             style={{
@@ -146,7 +146,7 @@ export default function CourseLeadCTA({
             }}
           >
             <MessageCircle size={15} />
-            <span>Call Support</span>
+            <span>Help Center</span>
           </a>
         </div>
       </div>

@@ -150,9 +150,9 @@ export default function TutorProfileActions({
         </div>
       )}
 
-      {/* Official Support Helpline Button */}
+      {/* Help Center Button */}
       <a
-        href="tel:+919217031899"
+        href="/help"
         target="_blank"
         rel="noopener noreferrer"
         style={{
@@ -172,7 +172,7 @@ export default function TutorProfileActions({
         }}
       >
         <MessageCircle size={18} />
-        <span>Call Support Helpline</span>
+        <span>Help &amp; Support</span>
       </a>
 
       {/* Share / Copy Link Button */}

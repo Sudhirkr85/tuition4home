@@ -477,8 +477,8 @@ export default function HomePage() {
                       <ChevronRight size={17} />
                     </Link>
 
-                    <a
-                      href={`tel:${SSSAM_OFFICE_DETAILS.phones[0]}`}
+                    <Link
+                      href="/help"
                       className="btn btn-secondary btn-lg"
                       style={{
                         backgroundColor: '#FFFFFF',
@@ -494,8 +494,8 @@ export default function HomePage() {
                       }}
                     >
                       <Phone size={18} color="#0F6E56" />
-                      <span>Call Sector 14 Center</span>
-                    </a>
+                      <span>Help Center</span>
+                    </Link>
                   </div>
                 </div>
 

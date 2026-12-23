@@ -186,12 +186,11 @@ export default function Footer() {
                 <MapPin size={18} color="#2DD4BF" style={{ flexShrink: 0, marginTop: '2px' }} />
                 <span>{SSSAM_OFFICE_DETAILS.address}</span>
               </div>
-              <div style={{ display: 'flex', gap: '0.65rem' }}>
+              <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'center' }}>
                 <Phone size={18} color="#93C5FD" style={{ flexShrink: 0 }} />
-                <div>
-                  <div>{SSSAM_OFFICE_DETAILS.phones[0]}</div>
-                  <div>{SSSAM_OFFICE_DETAILS.phones[1]}</div>
-                </div>
+                <Link href="/help" style={{ color: '#5EEAD4', fontWeight: 700, textDecoration: 'none' }}>
+                  Need Help? Open Help Center →
+                </Link>
               </div>
               <div style={{ display: 'flex', gap: '0.65rem' }}>
                 <Clock size={18} color="#FBBF24" style={{ flexShrink: 0 }} />
@@ -225,7 +224,7 @@ export default function Footer() {
             <Link href="/terms#tutor-terms" style={{ color: '#94A3B8' }}>Tutor Agreement</Link>
             <Link href="/terms#payment-policy" style={{ color: '#94A3B8' }}>Payment Policy</Link>
             <Link href="/terms#cancellation-policy" style={{ color: '#94A3B8' }}>Cancellation &amp; Refunds</Link>
-            <a href={`tel:${SSSAM_OFFICE_DETAILS.phones[0]}`} style={{ color: '#94A3B8' }}>Grievance Support</a>
+            <Link href="/help" style={{ color: '#94A3B8' }}>Help Center</Link>
             <a href={`mailto:${SSSAM_OFFICE_DETAILS.email}`} style={{ color: '#94A3B8' }}>Contact</a>
             <a href="/sitemap.xml" target="_blank" rel="noopener noreferrer" style={{ color: '#94A3B8' }}>Sitemap (XML)</a>
           </div>

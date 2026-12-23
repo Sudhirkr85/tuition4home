@@ -16,12 +16,12 @@ export default function StickyMobileBar({ onOpenBooking }: StickyMobileBarProps)
   return (
     <div className="mobile-sticky-bar">
       <a
-        href={`tel:${SSSAM_OFFICE_DETAILS.phones[0]}`}
+        href="/help"
         className="btn btn-primary btn-sm"
         style={{ flex: 1, minWidth: 0, padding: '0.65rem 0.4rem', fontSize: '0.82rem', fontWeight: 700, justifyContent: 'center', whiteSpace: 'nowrap', overflow: 'hidden', gap: '0.35rem', backgroundColor: '#0F6E56' }}
       >
         <Phone size={15} style={{ flexShrink: 0 }} />
-        <span>Support</span>
+        <span>Help</span>
       </a>
 
       <button

@@ -1070,14 +1070,14 @@ export default function TutorsDirectoryPage() {
                         </div>
 
                         <div style={{ display: 'flex', gap: '0.35rem' }}>
-                          <a
-                            href="tel:+919217031899"
+                          <Link
+                            href="/help"
                             className="btn btn-secondary btn-sm"
                             style={{ padding: '0.45rem 0.6rem', color: '#0F6E56', backgroundColor: '#F0FDFA', border: '1px solid #99F6E4', borderRadius: '8px' }}
-                            title="Call Support"
+                            title="Help & Support"
                           >
                             <PhoneCall size={14} />
-                          </a>
+                          </Link>
 
                           <button
                             type="button"
@@ -1209,8 +1209,8 @@ export default function TutorsDirectoryPage() {
                   <ChevronRight size={18} />
                 </button>
 
-                <a
-                  href={`tel:${SSSAM_OFFICE_DETAILS.phones[0]}`}
+                <Link
+                  href="/help"
                   className="btn btn-secondary btn-lg"
                   style={{
                     backgroundColor: 'rgba(255, 255, 255, 0.08)',
@@ -1219,11 +1219,12 @@ export default function TutorsDirectoryPage() {
                     padding: '0.9rem 1.75rem',
                     fontSize: '0.96rem',
                     fontWeight: 700,
+                    textDecoration: 'none',
                   }}
                 >
                   <PhoneCall size={16} />
-                  <span>Call Helpline: {SSSAM_OFFICE_DETAILS.phones[0]}</span>
-                </a>
+                  <span>Help Center</span>
+                </Link>
               </div>
             </div>
           </div>
