@@ -174,8 +174,14 @@ const getTutorData = cache(async (id: string): Promise<MockTutor | null> => {
         phone: '',
         email: '',
         avatarUrl: dbProfile.avatarUrl || '',
-        introVideoUrl: dbProfile.introVideoUrl || '',
-        videoDuration: dbProfile.introVideoUrl ? '1m 20s' : '',
+        introVideoUrl:
+          dbProfile.introVideoUrl && !dbProfile.introVideoUrl.toLowerCase().includes('placeholder')
+            ? dbProfile.introVideoUrl
+            : '',
+        videoDuration:
+          dbProfile.introVideoUrl && !dbProfile.introVideoUrl.toLowerCase().includes('placeholder')
+            ? '1m 20s'
+            : '',
         highestDegree: dbProfile.highestDegree || '',
         experienceYears: dbProfile.experienceYears || 0,
         teachingMode: dbProfile.teachingMode,

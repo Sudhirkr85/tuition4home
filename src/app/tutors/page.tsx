@@ -1014,8 +1014,10 @@ export default function TutorsDirectoryPage() {
                           ))}
                         </div>
 
-                        {/* 60s Video Intro Pill */}
-                        {tutor.introVideoUrl && tutor.introVideoUrl.trim() !== '' ? (
+                        {/* 60s Video Intro Pill (only when tutor uploaded a real video) */}
+                        {tutor.introVideoUrl &&
+                        tutor.introVideoUrl.trim() !== '' &&
+                        !tutor.introVideoUrl.toLowerCase().includes('placeholder') ? (
                           <button
                             type="button"
                             onClick={() => setActiveVideoTutor(tutor)}

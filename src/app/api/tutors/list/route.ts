@@ -156,14 +156,18 @@ export async function GET(req: Request) {
           ? Number(tp.rating)
           : 0;
 
+      const rawVideo = typeof tp.introVideoUrl === 'string' ? tp.introVideoUrl.trim() : '';
+      const validVideoUrl =
+        rawVideo && !rawVideo.toLowerCase().includes('placeholder') ? rawVideo : '';
+
       return {
         id: tp.id,
         name: tp.user?.name || 'Verified Educator',
         phone: tp.user?.phone || '9811204921',
         email: tp.user?.email || '',
         avatarUrl: sanitizeAvatarUrl(tp.avatarUrl),
-        introVideoUrl: tp.introVideoUrl || '',
-        videoDuration: tp.introVideoUrl ? '1m 20s' : '',
+        introVideoUrl: validVideoUrl,
+        videoDuration: validVideoUrl ? '1m 20s' : '',
         highestDegree: tp.highestDegree || '',
         experienceYears: tp.experienceYears,
         teachingMode: tp.teachingMode,
