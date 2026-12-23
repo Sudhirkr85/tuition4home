@@ -28,12 +28,37 @@ export async function POST(req: Request) {
       }
     });
 
-    if (!user || !user.passwordHash) {
-      return NextResponse.json({ success: false, error: 'Invalid credentials. Please try again.' }, { status: 401 });
+    if (!user) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: 'NOT_REGISTERED',
+          error: 'No tutor account found with this email or mobile number. Please register first.',
+        },
+        { status: 404 }
+      );
     }
 
     if (user.role !== 'TUTOR') {
-      return NextResponse.json({ success: false, error: 'Access denied. Account is not registered as a Tutor.' }, { status: 403 });
+      return NextResponse.json(
+        {
+          success: false,
+          code: 'ROLE_MISMATCH',
+          error:
+            'This email is registered as a Parent account. One email can only be used for either a Parent or a Tutor account. Please use a different email for Tutor login.',
+        },
+        { status: 403 }
+      );
+    }
+
+    if (!user.passwordHash) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'This account uses Google Sign-In or Email OTP. Please use "Continue with Google" or "Email OTP" to log in.',
+        },
+        { status: 401 }
+      );
     }
 
     // Compare the password hash

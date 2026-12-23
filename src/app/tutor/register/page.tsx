@@ -1234,7 +1234,15 @@ export default function TutorRegisterLoginPage() {
               </div>
 
               <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0F172A', marginBottom: '0.5rem' }}>
-                Registration Notice
+                {errorMessage.toLowerCase().includes('already registered')
+                  ? 'Account Already Exists'
+                  : errorMessage.toLowerCase().includes('please register first') ||
+                      errorMessage.toLowerCase().includes('no tutor account found') ||
+                      errorMessage.toLowerCase().includes('no registered tutor found')
+                    ? 'Not Registered Yet'
+                    : authTab === 'login'
+                      ? 'Login Notice'
+                      : 'Registration Notice'}
               </h3>
 
               <p style={{ fontSize: '0.92rem', color: '#64748B', lineHeight: 1.55, marginBottom: '1.75rem' }}>
@@ -1242,7 +1250,7 @@ export default function TutorRegisterLoginPage() {
               </p>
 
               <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-                {errorMessage.toLowerCase().includes('already registered') ? (
+                {errorMessage.toLowerCase().includes('already registered') && !errorMessage.toLowerCase().includes('parent account') ? (
                   <>
                     <button
                       type="button"
@@ -1254,6 +1262,30 @@ export default function TutorRegisterLoginPage() {
                       style={{ flex: 1, padding: '0.75rem 1rem', fontWeight: 800, backgroundColor: '#0F6E56' }}
                     >
                       <span>Switch to Login</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setErrorMessage('')}
+                      className="btn btn-secondary"
+                      style={{ flex: 1, padding: '0.75rem 1rem', fontWeight: 700 }}
+                    >
+                      Dismiss
+                    </button>
+                  </>
+                ) : errorMessage.toLowerCase().includes('please register first') ||
+                  errorMessage.toLowerCase().includes('no tutor account found') ||
+                  errorMessage.toLowerCase().includes('no registered tutor found') ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setErrorMessage('');
+                        setAuthTab('register');
+                      }}
+                      className="btn btn-primary"
+                      style={{ flex: 1, padding: '0.75rem 1rem', fontWeight: 800, backgroundColor: '#0F6E56' }}
+                    >
+                      <span>Go to Register</span>
                     </button>
                     <button
                       type="button"

@@ -39,10 +39,18 @@ export async function POST(req: Request) {
     });
 
     if (existingUser) {
-      return NextResponse.json({ 
-        success: false, 
-        error: 'A tutor with this email or mobile number is already registered.' 
-      }, { status: 400 });
+      if (existingUser.role === 'PARENT') {
+        return NextResponse.json({
+          success: false,
+          code: 'ROLE_MISMATCH',
+          error: 'This email or mobile number is already registered as a Parent account. One email can only be used for either a Parent or a Tutor account. Please use a different email.',
+        }, { status: 409 });
+      }
+      return NextResponse.json({
+        success: false,
+        code: 'ALREADY_REGISTERED',
+        error: 'A tutor with this email or mobile number is already registered. Please log in instead.',
+      }, { status: 409 });
     }
 
     // Hash password
