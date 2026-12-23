@@ -188,6 +188,17 @@ export default function ParentDashboardPage() {
           .then(res => res.json())
           .then(data => {
             if (data.success && data.parent) {
+              if (data.parent.role === 'TUTOR') {
+                localStorage.removeItem('parent_session');
+                localStorage.removeItem('parent_session_raw');
+                router.replace('/tutor/profile');
+                return;
+              }
+              const phoneDigits = String(data.parent.phone || '').replace(/\D/g, '');
+              if (phoneDigits.length < 10) {
+                router.replace('/parent/login?step=phone&redirectTo=/parent/dashboard');
+                return;
+              }
               setLeads(data.leads || []);
               setReviews(data.reviews || []);
               setParentName(data.parent.name || parsed.name);
@@ -213,23 +224,49 @@ export default function ParentDashboardPage() {
       } catch {}
     }
 
-    // Case 2: Direct Google Login via NextAuth (no localStorage yet)
+    // Case 2: Direct Google Login via NextAuth (sync cookie, verify role & mandatory phone)
     if (authStatus === 'authenticated' && authSession?.user?.email) {
-      const email = authSession.user.email;
-      fetch(`/api/parent/dashboard?email=${encodeURIComponent(email)}`)
-        .then(res => res.json())
-        .then(data => {
+      fetch('/api/auth/session-sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ expectedRole: 'PARENT' }),
+      })
+        .then(async (syncRes) => {
+          const syncData = await syncRes.json();
+          if (syncRes.status === 409 && syncData?.code === 'ROLE_MISMATCH') {
+            localStorage.removeItem('parent_session');
+            localStorage.removeItem('parent_session_raw');
+            router.replace('/tutor/profile');
+            return;
+          }
+          if (!syncRes.ok || !syncData?.success || !syncData?.user) {
+            router.replace('/parent/login');
+            return;
+          }
+
+          const u = syncData.user;
+          const phoneDigits = String(u.phone || '').replace(/\D/g, '');
+          if (phoneDigits.length < 10) {
+            router.replace('/parent/login?step=phone&redirectTo=/parent/dashboard');
+            return;
+          }
+
+          const dashRes = await fetch(`/api/parent/dashboard?email=${encodeURIComponent(u.email)}`);
+          const data = await dashRes.json();
           if (data.success && data.parent) {
             const newSession = {
               userId: data.parent.id,
-              name: data.parent.name || authSession.user?.name || 'Parent',
+              name: data.parent.name || u.name || 'Parent',
               email: data.parent.email,
               phone: data.parent.phone || '',
-              image: data.parent.image || authSession.user?.image || '',
+              image: data.parent.image || u.image || '',
+              role: 'PARENT',
               loginAt: Date.now(),
-              expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000, // 30 days auto-logout
+              expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000,
             };
             localStorage.setItem('parent_session', JSON.stringify(newSession));
+            localStorage.removeItem('tutor_session');
+            localStorage.removeItem('tutor_session_raw');
             window.dispatchEvent(new Event('storage'));
             setParentSession(newSession);
             setParentName(newSession.name);
@@ -237,20 +274,6 @@ export default function ParentDashboardPage() {
             setParentImage(newSession.image);
             setLeads(data.leads || []);
             setReviews(data.reviews || []);
-          } else {
-            const fallbackSession = {
-              userId: (authSession.user as any).id || `GGL-${email.split('@')[0]}`,
-              name: authSession.user?.name || 'Parent',
-              email: email,
-              phone: (authSession.user as any).phone || '',
-              image: authSession.user?.image || '',
-              loginAt: Date.now(),
-              expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000, // 30 days auto-logout
-            };
-            localStorage.setItem('parent_session', JSON.stringify(fallbackSession));
-            window.dispatchEvent(new Event('storage'));
-            setParentSession(fallbackSession);
-            setParentName(fallbackSession.name);
           }
         })
         .catch(err => console.error('Failed to load Google parent dashboard:', err))

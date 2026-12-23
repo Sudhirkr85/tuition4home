@@ -23,13 +23,14 @@ import {
   User,
   HeartHandshake,
 } from 'lucide-react';
-import { signIn, useSession } from 'next-auth/react';
+import { signIn, signOut, useSession } from 'next-auth/react';
 import { SSSAM_OFFICE_DETAILS } from '@/lib/data';
 
 function ParentLoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawRedirect = searchParams?.get('redirectTo') || searchParams?.get('redirect');
+  const stepParam = searchParams?.get('step');
   const targetUrl = rawRedirect && rawRedirect.startsWith('/') ? rawRedirect : '/parent/dashboard';
   const isReviewRedirect = targetUrl.includes('/tutor/review');
 
@@ -43,10 +44,93 @@ function ParentLoginContent() {
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [verifiedParent, setVerifiedParent] = useState<any>(null);
+  const [roleMismatch, setRoleMismatch] = useState(false);
+  const syncingGoogleRef = React.useRef(false);
 
-  // If already logged in, redirect to target URL (but never interrupt PHONE step)
+  // Sync NextAuth Google login & enforce 1-Email = 1-Role + mandatory mobile number
   useEffect(() => {
     if (step === 'PHONE') return;
+
+    // 1. If authenticated via Google (NextAuth), ALWAYS sync cookie & verify role + phone
+    if (authStatus === 'authenticated' && authSession?.user?.email) {
+      if (syncingGoogleRef.current) return;
+      syncingGoogleRef.current = true;
+      setLoading(true);
+      setErrorMsg('');
+      setRoleMismatch(false);
+
+      fetch('/api/auth/session-sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ expectedRole: 'PARENT' }),
+      })
+        .then(async (res) => {
+          const data = await res.json();
+          if (res.status === 409 && data?.code === 'ROLE_MISMATCH') {
+            setRoleMismatch(true);
+            setErrorMsg(
+              data.error ||
+                'This email is already registered as a Tutor account. Please use a different email for Parent login.'
+            );
+            try {
+              localStorage.removeItem('parent_session');
+              localStorage.removeItem('parent_session_raw');
+              window.dispatchEvent(new Event('storage'));
+            } catch {}
+            await signOut({ redirect: false }).catch(() => {});
+            return;
+          }
+
+          if (!res.ok || !data?.success || !data?.user) {
+            setErrorMsg(data?.error || 'Could not verify your Google account. Please try again.');
+            return;
+          }
+
+          const u = data.user;
+          const cleanDigits = String(u.phone || '').replace(/\D/g, '');
+          const sessionObj = {
+            userId: u.userId,
+            name: u.name,
+            email: u.email,
+            phone: u.phone || '',
+            image: u.image || '',
+            role: u.role,
+            loginAt: Date.now(),
+            expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000,
+          };
+
+          try {
+            localStorage.setItem('parent_session', JSON.stringify(sessionObj));
+            localStorage.removeItem('tutor_session');
+            localStorage.removeItem('tutor_session_raw');
+            window.dispatchEvent(new Event('storage'));
+          } catch {}
+
+          setVerifiedParent(sessionObj);
+          setEmail(u.email);
+          setParentName(u.name || '');
+
+          if (cleanDigits.length < 10) {
+            setStep('PHONE');
+            setSuccessMsg(
+              'Google account verified! Please enter your 10-digit mobile number to continue.'
+            );
+          } else {
+            router.replace(targetUrl);
+          }
+        })
+        .catch(() => {
+          setErrorMsg('Network error verifying Google login. Please try again.');
+        })
+        .finally(() => {
+          setLoading(false);
+          syncingGoogleRef.current = false;
+        });
+      return;
+    }
+
+    // 2. If already logged in via Email OTP localStorage
+    if (authStatus === 'loading') return;
     const saved = localStorage.getItem('parent_session');
     if (saved) {
       try {
@@ -55,14 +139,18 @@ function ParentLoginContent() {
           localStorage.removeItem('parent_session');
           return;
         }
+        const cleanDigits = String(parsed.phone || '').replace(/\D/g, '');
+        if (cleanDigits.length < 10 || stepParam === 'phone') {
+          setVerifiedParent(parsed);
+          setEmail(parsed.email || '');
+          setParentName(parsed.name || '');
+          setStep('PHONE');
+          return;
+        }
         router.replace(targetUrl);
-        return;
       } catch {}
     }
-    if (authStatus === 'authenticated' && authSession?.user?.email) {
-      router.replace(targetUrl);
-    }
-  }, [router, authStatus, authSession, targetUrl, step]);
+  }, [router, authStatus, authSession, targetUrl, step, stepParam]);
 
   // Step 1: Send OTP to Email
   const handleSendOtp = async (e: React.FormEvent) => {
@@ -192,16 +280,14 @@ function ParentLoginContent() {
     }
   };
 
-  const handleSkipPhone = () => {
-    router.push(targetUrl);
-  };
-
-  // Handle Real Google 1-Click Login via NextAuth
+  // Handle Real Google 1-Click Login via NextAuth (returns to PHONE gate before dashboard)
   const handleGoogleLogin = async () => {
     setLoading(true);
     setErrorMsg('');
+    setRoleMismatch(false);
     try {
-      await signIn('google', { callbackUrl: targetUrl });
+      const returnUrl = `/parent/login?step=phone&redirectTo=${encodeURIComponent(targetUrl)}`;
+      await signIn('google', { callbackUrl: returnUrl });
     } catch (err: any) {
       console.error('Google Sign In Error:', err);
       setErrorMsg('Google login connection error. Please verify Google OAuth setup.');
@@ -485,7 +571,17 @@ function ParentLoginContent() {
                 gap: '0.5rem',
               }}>
                 <span>⚠️</span>
-                <span>{errorMsg}</span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  <span>{errorMsg}</span>
+                  {roleMismatch && (
+                    <Link
+                      href="/tutor/register"
+                      style={{ color: '#0F766E', fontWeight: 800, textDecoration: 'underline', fontSize: '0.82rem' }}
+                    >
+                      Go to Tutor Portal →
+                    </Link>
+                  )}
+                </div>
               </div>
             )}
 
@@ -742,22 +838,6 @@ function ParentLoginContent() {
                 >
                   <span>{loading ? 'Saving...' : 'Save & Continue'}</span>
                   <ChevronRight size={18} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleSkipPhone}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: '#94A3B8',
-                    fontSize: '0.82rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    textAlign: 'center',
-                  }}
-                >
-                  Skip for now →
                 </button>
               </form>
             )}

@@ -42,22 +42,29 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
       const role = (authSession.user as any).role;
       const hasTutorProfile = (authSession.user as any).hasTutorProfile;
 
-      // If on tutor route or recognized as a tutor, save as tutor session
-      if (isTutorRoute || role === 'TUTOR' || hasTutorProfile) {
+      // Strict 1-Email = 1-Role: determine role ONLY from DB/NextAuth session, never from URL route
+      const isTutorAccount = role === 'TUTOR' || Boolean(hasTutorProfile);
+      if (isTutorAccount) {
         const tObj = { userId, name, email, image, avatarUrl: image };
         setTutorSession(tObj);
+        setParentSession(null);
         try {
           localStorage.setItem('tutor_session', JSON.stringify(tObj));
+          localStorage.removeItem('parent_session');
+          localStorage.removeItem('parent_session_raw');
         } catch {}
       } else {
         const pObj = { userId, name, email, image };
         setParentSession(pObj);
+        setTutorSession(null);
         try {
           localStorage.setItem('parent_session', JSON.stringify(pObj));
+          localStorage.removeItem('tutor_session');
+          localStorage.removeItem('tutor_session_raw');
         } catch {}
       }
     }
-  }, [authSession, isTutorRoute]);
+  }, [authSession]);
 
   // Poll unread chat count lightly so logged-in Parent/Tutor sees notification dot on Home & every page
   useEffect(() => {

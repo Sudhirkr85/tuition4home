@@ -105,23 +105,38 @@ export async function POST(req: Request) {
       await prisma.emailOtpToken.delete({ where: { id: token.id } });
 
       // Find or create User with role PARENT
-      let user = await prisma.user.findUnique({
-        where: { email: cleanEmail }
+      const existingUser = await prisma.user.findUnique({
+        where: { email: cleanEmail },
+        include: { tutorProfile: { select: { id: true } } },
       });
+
+      if (existingUser && (existingUser.role === 'TUTOR' || existingUser.tutorProfile)) {
+        return NextResponse.json(
+          {
+            success: false,
+            code: 'ROLE_MISMATCH',
+            error:
+              'This email is already registered as a Tutor account. One email can only be used for either a Parent or a Tutor account. Please use a different email for Parent login.',
+          },
+          { status: 409 }
+        );
+      }
 
       const defaultName = parentName || cleanEmail.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase());
 
-      if (!user) {
-        user = await prisma.user.create({
-          data: {
-            email: cleanEmail,
-            name: defaultName,
-            phone: phone || null,
-            role: 'PARENT',
-            emailVerified: new Date(),
-          }
-        });
-      } else if (parentName && user.name !== parentName) {
+      let user = existingUser
+        ? existingUser
+        : await prisma.user.create({
+            data: {
+              email: cleanEmail,
+              name: defaultName,
+              phone: phone || null,
+              role: 'PARENT',
+              emailVerified: new Date(),
+            }
+          });
+
+      if (existingUser && parentName && user.name !== parentName) {
         user = await prisma.user.update({
           where: { id: user.id },
           data: { name: parentName }
