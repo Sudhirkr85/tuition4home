@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import BookingModal from '@/components/BookingModal';
 import VideoModal from '@/components/VideoModal';
 import TutorAvatar from '@/components/TutorAvatar';
 import { GURGAON_LOCALITIES, VERIFIED_TUTORS, MockTutor, SSSAM_OFFICE_DETAILS } from '@/lib/data';
@@ -34,13 +34,17 @@ import {
   Laptop,
   Crosshair,
   MessageCircle,
+  MessageSquare,
   Clock,
+  Loader2,
 } from 'lucide-react';
 import Link from 'next/link';
 
 export default function TutorsDirectoryPage() {
+  const router = useRouter();
   const [tutors, setTutors] = useState<MockTutor[]>([]);
   const [loading, setLoading] = useState(true);
+  const [chattingTutorId, setChattingTutorId] = useState<string | null>(null);
 
   // Parent Location Proximity State (Auto-synced with localStorage)
   const [parentLocation, setParentLocation] = useState<{
@@ -82,17 +86,6 @@ export default function TutorsDirectoryPage() {
   const [itemsPerPage, setItemsPerPage] = useState(9);
 
   // Modals
-  const [bookingOpen, setBookingOpen] = useState(false);
-  const [selectedTutorForBooking, setSelectedTutorForBooking] = useState<{
-    tutorName?: string;
-    tutorAvatar?: string;
-    tutorDegree?: string;
-    tutorRate?: number;
-    tutorId?: string;
-    grade?: string;
-    mode?: string;
-    subject?: string;
-  } | undefined>(undefined);
   const [activeVideoTutor, setActiveVideoTutor] = useState<MockTutor | null>(null);
 
   // Load saved location on mount
@@ -221,21 +214,49 @@ export default function TutorsDirectoryPage() {
     setCurrentPage(1);
   };
 
-  const handleOpenBooking = (tutor?: MockTutor) => {
-    if (tutor) {
-      setSelectedTutorForBooking({
-        tutorName: tutor.name,
-        tutorAvatar: tutor.avatarUrl,
-        tutorDegree: tutor.highestDegree,
-        tutorRate: tutor.hourlyRateHome,
-        tutorId: tutor.id,
-        grade: tutor.classes?.[0],
-        subject: tutor.subjects?.[0],
+  const handleChatNow = async (tutor: MockTutor) => {
+    if (chattingTutorId) return;
+    setChattingTutorId(tutor.id);
+    try {
+      const hasRealLocation = parentLocation.source !== 'DEFAULT';
+      const res = await fetch('/api/chat/rooms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tutorId: tutor.id,
+          ...(hasRealLocation
+            ? {
+                parentLatitude: parentLocation.lat,
+                parentLongitude: parentLocation.lng,
+                parentLocality: parentLocation.address,
+              }
+            : {}),
+        }),
       });
-    } else {
-      setSelectedTutorForBooking(undefined);
+      if (res.status === 401) {
+        router.push(`/parent/login?redirect=${encodeURIComponent(`/tutors/${tutor.id}`)}`);
+        return;
+      }
+      if (res.status === 403) {
+        alert('You are currently logged in as a Tutor/Admin. Please log out and sign in with a Parent account to start a new chat.');
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(data?.error || 'Could not start chat right now. Please try again.');
+        return;
+      }
+      const roomId = data?.room?.id || data?.id;
+      if (roomId) {
+        router.push(`/parent/dashboard?tab=chats&roomId=${encodeURIComponent(roomId)}`);
+      } else {
+        router.push('/parent/dashboard?tab=chats');
+      }
+    } catch {
+      alert('Network error while starting chat.');
+    } finally {
+      setChattingTutorId(null);
     }
-    setBookingOpen(true);
   };
 
   // Compute distance for each tutor and filter & sort
@@ -455,11 +476,9 @@ export default function TutorsDirectoryPage() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                flexWrap: 'wrap',
                 gap: '0.45rem',
-                overflowX: 'auto',
                 paddingBottom: '0.5rem',
-                scrollbarWidth: 'none',
-                WebkitOverflowScrolling: 'touch',
               }}>
                 <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', whiteSpace: 'nowrap', flexShrink: 0 }}>
                   Quick Sectors:
@@ -828,7 +847,7 @@ export default function TutorsDirectoryPage() {
               }}>
                 {paginatedTutors.map((tutor) => {
                   const whatsappMsg = encodeURIComponent(
-                    `Hello SSSAM Academy, I want to book home teacher ${tutor.name} (${tutor.distanceInfo.distanceText} from ${parentLocation.address}). Please share available timings.`
+                    `Hello SSSAM Academy, I need help finding a home tutor near ${parentLocation.address} (looking at ${tutor.name}).`
                   );
                   const whatsappUrl = `https://wa.me/919217031899?text=${whatsappMsg}`;
 
@@ -1052,24 +1071,23 @@ export default function TutorsDirectoryPage() {
 
                         <div style={{ display: 'flex', gap: '0.35rem' }}>
                           <a
-                            href={whatsappUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                            href="tel:+919217031899"
                             className="btn btn-secondary btn-sm"
-                            style={{ padding: '0.45rem 0.6rem', color: '#15803D', backgroundColor: '#DCFCE7', border: '1px solid #86EFAC', borderRadius: '8px' }}
-                            title="Chat on WhatsApp"
+                            style={{ padding: '0.45rem 0.6rem', color: '#0F6E56', backgroundColor: '#F0FDFA', border: '1px solid #99F6E4', borderRadius: '8px' }}
+                            title="Call Support"
                           >
-                            <MessageCircle size={14} />
+                            <PhoneCall size={14} />
                           </a>
 
                           <button
                             type="button"
-                            onClick={() => handleOpenBooking(tutor)}
+                            onClick={() => handleChatNow(tutor)}
+                            disabled={chattingTutorId === tutor.id}
                             className="btn btn-primary btn-sm"
-                            style={{ backgroundColor: '#0F6E56', padding: '0.5rem 0.85rem', borderRadius: '8px', fontWeight: 800 }}
+                            style={{ backgroundColor: '#0F6E56', padding: '0.5rem 0.85rem', borderRadius: '8px', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
                           >
-                            <span>Request</span>
-                            <ChevronRight size={14} />
+                            {chattingTutorId === tutor.id ? <Loader2 size={14} className="animate-spin" /> : <MessageSquare size={14} />}
+                            <span>{chattingTutorId === tutor.id ? 'Opening...' : 'Chat Now'}</span>
                           </button>
                         </div>
                       </div>
@@ -1157,7 +1175,7 @@ export default function TutorsDirectoryPage() {
                 marginBottom: '1.25rem',
               }}>
                 <Sparkles size={14} />
-                <span>FREE ACADEMIC COUNSELOR MATCHING DESK</span>
+                <span>DIRECT TUTOR CHAT &amp; SUPPORT HELPLINE</span>
               </div>
 
               <h2 style={{
@@ -1172,13 +1190,13 @@ export default function TutorsDirectoryPage() {
               </h2>
 
               <p style={{ fontSize: '0.96rem', color: '#94A3B8', maxWidth: '580px', lineHeight: 1.6, marginBottom: '2rem' }}>
-                Tell our SSSAM Academy counselors your child’s grade, board (CBSE / ICSE / IB / Cambridge), and timing preference. We will match and verify the best educator within 2 hours.
+                Browse verified tutors near your sector and chat directly to discuss timings, board syllabus (CBSE / ICSE / IB / Cambridge), and fees. Need help? Call our official support helpline anytime.
               </p>
 
               <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', justifyContent: 'center' }}>
                 <button
                   type="button"
-                  onClick={() => handleOpenBooking()}
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                   className="btn btn-primary btn-lg"
                   style={{
                     backgroundColor: '#0F6E56',
@@ -1187,7 +1205,7 @@ export default function TutorsDirectoryPage() {
                     fontWeight: 800,
                   }}
                 >
-                  <span>Request Custom Teacher Match</span>
+                  <span>Browse &amp; Chat Tutors</span>
                   <ChevronRight size={18} />
                 </button>
 
@@ -1360,16 +1378,13 @@ export default function TutorsDirectoryPage() {
       )}
 
       {/* Interactive Modals */}
-      <BookingModal
-        isOpen={bookingOpen}
-        onClose={() => setBookingOpen(false)}
-        initialData={selectedTutorForBooking}
-      />
-
       <VideoModal
         tutor={activeVideoTutor}
         onClose={() => setActiveVideoTutor(null)}
-        onSelectTutor={(tutor) => handleOpenBooking(tutor)}
+        onSelectTutor={(tutor) => {
+          setActiveVideoTutor(null);
+          handleChatNow(tutor);
+        }}
       />
 
       <Footer />

@@ -262,7 +262,7 @@ export default function FeeEstimator({ onBookWithEstimate }: FeeEstimatorProps) 
                   boxShadow: '0 4px 14px rgba(15, 110, 86, 0.3)',
                 }}
               >
-                <span>Book Teacher at this Rate</span>
+                <span>Find &amp; Chat with Tutors</span>
                 <ArrowRight size={18} />
               </button>
             </div>

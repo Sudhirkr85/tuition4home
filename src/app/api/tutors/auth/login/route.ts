@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
+import { setSessionCookie } from '@/lib/admin-auth';
 
 export async function POST(req: Request) {
   try {
@@ -53,7 +54,7 @@ export async function POST(req: Request) {
       });
     }
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       success: true,
       userId: user.id,
       name: user.name,
@@ -61,6 +62,13 @@ export async function POST(req: Request) {
       role: user.role,
       isOnboardingComplete: profile.status !== 'DRAFT',
       message: 'Login successful. Welcome!'
+    });
+
+    return setSessionCookie(res, {
+      userId: user.id,
+      email: user.email,
+      role: 'TUTOR',
+      name: user.name,
     });
 
   } catch (error: any) {

@@ -14,7 +14,7 @@ export async function POST(
       status,
       notes,
       nextFollowupDate,
-      performedBy = 'Counselor Desk',
+      performedBy = 'Admin Desk',
       actionType = 'NOTE_ADDED',
     } = body;
 

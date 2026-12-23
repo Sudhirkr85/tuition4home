@@ -234,12 +234,12 @@ export default function GurgaonLocalitiesHubPage() {
                   Need a Tutor in Your Sector Today?
                 </h3>
                 <p style={{ color: '#CBD5E1', fontSize: '0.94rem', lineHeight: 1.6, marginBottom: '1.5rem' }}>
-                  Submit your requirement and our counseling desk will match verified teachers residing within 3.5 km of your society within 2 hours.
+                  Browse verified teachers residing near your society and start a direct chat on TuitionForHome to discuss subjects, timings, and availability.
                 </p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem' }}>
-                  <Link href="/request-tutor" className="btn btn-primary" style={{ backgroundColor: '#059669', textDecoration: 'none' }}>
+                  <Link href="/tutors" className="btn btn-primary" style={{ backgroundColor: '#059669', textDecoration: 'none' }}>
                     <Sparkles size={16} />
-                    <span>Find Tutor in My Sector</span>
+                    <span>Find &amp; Chat Tutors</span>
                   </Link>
                   <a href={`tel:${SSSAM_OFFICE_DETAILS.phones[0]}`} className="btn btn-secondary" style={{ color: '#0F172A', textDecoration: 'none' }}>
                     <Phone size={16} />

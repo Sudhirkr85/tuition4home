@@ -93,9 +93,9 @@ export default function RapidoStyleMap({
   // Current coordinates (Default: DLF Phase 5, Gurgaon)
   const [currentCoords, setCurrentCoords] = useState({ lat: 28.4552, lng: 77.0945 });
 
-  // 1. Fetch live verified teachers only if not already provided by parent
+  // 1. Fetch live verified teachers only if parent did not pass tutors array
   useEffect(() => {
-    if (propTutors && propTutors.length > 0) return;
+    if (propTutors !== undefined) return;
     fetch('/api/tutors/list')
       .then((res) => res.json())
       .then((data) => {
@@ -431,9 +431,7 @@ export default function RapidoStyleMap({
             <a href="/tutors/${
               tutor.id
             }" class="map-view-profile-btn" data-tutor-id="${tutor.id}" style="flex: 1; text-align: center; font-size: 0.72rem; font-weight: 700; background: #F1F5F9; color: #0F172A; padding: 6px 8px; border-radius: 6px; text-decoration: none; border: 1px solid #CBD5E1;">View Profile</a>
-            <a href="https://wa.me/919217031899?text=${encodeURIComponent(
-              `Hello SSSAM, I want to book a home teacher in ${detectedAddress} (${tutor.name}).`
-            )}" target="_blank" rel="noopener noreferrer" style="font-size: 0.72rem; font-weight: 700; background: #25D366; color: #FFFFFF; padding: 6px 8px; border-radius: 6px; text-decoration: none;">WhatsApp</a>
+            <a href="/tutors/${tutor.id}" style="flex: 1; text-align: center; font-size: 0.72rem; font-weight: 700; background: #0F6E56; color: #FFFFFF; padding: 6px 8px; border-radius: 6px; text-decoration: none;">Chat Now</a>
           </div>
         </div>
       `;
@@ -971,36 +969,21 @@ export default function RapidoStyleMap({
                   onClick={() => onOpenBookingForTutor?.(activeTutorDetail)}
                   className="btn btn-primary btn-sm"
                   style={{
-                    flex: '1 1 125px',
-                    padding: '0.45rem 0.65rem',
-                    borderRadius: '8px',
-                    backgroundColor: '#0F6E56',
-                    fontSize: '0.78rem',
-                    fontWeight: 800,
-                  }}
-                >
-                  Request Visit
-                </button>
-                <a
-                  href={whatsappInquiryUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
+                    flex: '2 1 160px',
                     padding: '0.45rem 0.75rem',
                     borderRadius: '8px',
-                    backgroundColor: '#25D366',
-                    color: '#FFFFFF',
-                    textDecoration: 'none',
-                    fontWeight: 700,
-                    fontSize: '0.78rem',
+                    backgroundColor: '#0F6E56',
+                    fontSize: '0.8rem',
+                    fontWeight: 800,
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: '0.25rem',
+                    justifyContent: 'center',
+                    gap: '0.35rem',
                   }}
                 >
                   <MessageCircle size={14} />
-                  <span>WhatsApp</span>
-                </a>
+                  <span>Chat Now</span>
+                </button>
               </div>
             </div>
           )}

@@ -1,9 +1,72 @@
 # 📋 TuitionForHome — Master Implementation Task List (`task.md`)
 
-> **Project:** TuitionForHome — Hybrid Home & Online Tuition Platform (Gurgaon & Delhi NCR)  
+> **Project:** TuitionForHome — Direct Location-Based Home & Online Tuition Platform (Gurgaon & Delhi NCR)  
 > **Operated By:** SSSAM Academy (M24 Sector 14, Gurugram)  
 > **Brand Colors:** Royal Slate (`#0B132B` / `#0F172A`), Electric Blue (`#2563EB`), Emerald Glow (`#10B981`), Amber Gold (`#F59E0B`), Porcelain (`#F8FAFC`)  
 > **Typography:** Outfit (Google Fonts) + Modern Clean Sans-Serif  
+
+---
+
+## 🎯 Core Motive (Mission & Business Model)
+
+TuitionForHome (managed by **SSSAM Academy**) is a **direct, location-based Parent ↔ Tutor chat platform** — **no counselor middleman**.
+
+- **Direct Discovery & Chat:** Parents find the nearest verified tutors sorted by real GPS distance and start a direct in-app chat immediately.
+- **Transparent Business Model:** The platform earns a **50% of 1st month's fee (one-time)** service fee from tutors when a first tuition is confirmed. From the 2nd month onwards, 100% of fees go directly to the tutor.
+- **Trust & Oversight:** An official Support Helpline (backed by `PlatformConfig` with a fallback in `src/lib/constants.ts`) gives parents and tutors human backup whenever needed.
+- **Admin Awareness:** Automated Telegram alerts notify the single Super Admin on new chat rooms and long active conversations (threshold: 15 messages) so nothing falls through the cracks.
+- **Clean Database:** Automated 30-day cleanup route removes stale inactive chat rooms/messages to keep the database lean and fast.
+
+---
+
+## 🔄 Phase 10: Direct Parent ↔ Tutor Chat Pivot (Simplification & Security)
+
+### What Was Removed / Simplified
+- **Counselor Portal Deleted:** Removed `src/app/counselor/`, `src/app/api/counselor/`, and `src/app/api/admin/counselors/`.
+- **`TELECALLER` Role Removed:** Deleted `TELECALLER` from the Prisma `Role` enum (`prisma/schema.prisma` & `prisma/schema.sql`), `src/lib/admin-auth.ts`, and `src/lib/session.ts`. Only `SUPER_ADMIN`, `TUTOR`, and `PARENT` remain.
+- **`assignedCaller` Removed:** Dropped `Lead.assignedCallerId`, `Lead.assignedCaller`, and `User.assignedLeads` along with counselor assignment UI/columns/filters from Admin.
+- **Hardcoded Secrets Removed:** Removed hardcoded Telegram bot token and chat ID fallbacks from `src/lib/telegram.ts` (now strictly read from `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`).
+- **Hardcoded GPS Sector Bug Fixed:** Removed the hardcoded `"Sector 14, Gurgaon"` GPS address override so tutors' real GPS/entered location is preserved and missing coordinates trigger a clear warning banner.
+- **Public Health Route Hardened:** Trimmed `src/app/api/health/route.ts` to avoid leaking DB table counts or raw error messages.
+
+### What Was Added
+- **Shared Constants (`src/lib/constants.ts`):** `PLATFORM_COMMISSION_PERCENT` (`50`), `CHAT_MAX_MESSAGE_LENGTH`, `CHAT_DAILY_NEW_ROOMS_LIMIT`, `CHAT_LONG_ALERT_THRESHOLD`, `CHAT_AUTO_DELETE_DAYS`, `CHAT_EMAIL_COOLDOWN_MS`, and `DEFAULT_SUPPORT_PHONE`.
+- **Database Models (`ChatRoom` & `ChatMessage`):** Added to `prisma/schema.prisma` and `prisma/schema.sql` with unread counters, distance/locality metadata, `longChatAlertSent`, `lastEmailNotifiedAt`, and cascade deletes.
+- **Signed HttpOnly Cookie Auth (`src/lib/admin-auth.ts`):** Zero-dependency HMAC-SHA256 signed `tfh_session` HttpOnly cookie helpers (`signSessionCookie`, `verifySessionToken`, `getAuthenticatedUser`, `verifyAdmin`, `setSessionCookie`, `clearSessionCookie`) — no trusting raw `x-admin-email` headers or query params.
+- **Chat API Routes (`src/app/api/chat/**`):**
+  - Room creation/listing (`POST/GET /api/chat/rooms`)
+  - Messages fetch/send (`GET/POST /api/chat/rooms/[roomId]/messages`)
+  - Read-only/overview & 30-day cleanup endpoint
+- **Reusable Chat UI (`src/components/ChatBox.tsx`):** Supports live Parent ↔ Tutor messaging, unread clearing, distance/locality chips, and Admin `readOnly` mode.
+- **Single Admin Panel — Live Chats Tab (`src/components/OperationsDashboard.tsx`):** Replaces counselor management tabs with a unified Admin panel featuring a read-only Live Chats view plus 1-click Call/WhatsApp links.
+- **Alerts & Emails:**
+  - `src/lib/telegram.ts`: `sendTelegramNewChatAlert` and `sendTelegramLongChatAlert` (with Admin Panel link only, no Counselor Portal buttons).
+  - `src/lib/brevo.ts`: `sendUnreadChatEmail` with cooldown protection and updated copy reflecting direct Parent ↔ Tutor chat + Support Helpline.
+
+### Manual Verification Checklist
+
+#### Parent Flow
+- [ ] Visit `/tutors` and verify verified tutors are sorted nearest-first (`DISTANCE_ASC`) with a visible distance badge/chip.
+- [ ] Click **Chat Now** on a tutor card while logged out → redirects cleanly to `/parent/login?redirect=...`.
+- [ ] Log in as a Parent and verify the signed HttpOnly `tfh_session` cookie is set.
+- [ ] Click **Chat Now** on a tutor card or `/tutors/[id]` → creates/opens the room and navigates to `/parent/dashboard?tab=chats&roomId=<id>`.
+- [ ] Send a message in `ChatBox` → message persists on reload and unread badge updates for the tutor.
+- [ ] Confirm the approximate distance chip and locality display accurately (real coordinates only, never fake coords).
+
+#### Tutor Flow
+- [ ] Open the Tutor Dashboard and confirm the **50% of 1st month's fee (one-time)** commission banner is visible (`PLATFORM_COMMISSION_PERCENT`).
+- [ ] Test location capture/save → verify the real GPS/reverse-geocoded address is saved (not overwritten with `"Sector 14, Gurgaon"`).
+- [ ] Test with a tutor account missing `latitude` or `longitude` → confirm the missing-location warning banner appears.
+- [ ] Open the **Chats** tab → verify parent chat room appears with unread count badge; opening it clears the badge.
+- [ ] Reply to the parent message → verify message delivery and unread email notification (via Brevo when configured and outside cooldown).
+
+#### Admin Flow
+- [ ] Log in via `/admin/login` (single `SUPER_ADMIN` login only — no counselor/telecaller login or role tabs).
+- [ ] Confirm counselor management tabs, create-counselor forms, and `assignedCaller` columns/filters are completely gone.
+- [ ] Open the **Live Chats** tab → verify all rooms display Parent, Tutor, approx distance, message count, and last active time.
+- [ ] Click into a room → confirm `ChatBox` opens in `readOnly` mode (cannot send messages as parent/tutor) and Call/WhatsApp links work.
+- [ ] Verify Telegram alerts fire on new chat room creation and when a room crosses the long-chat threshold (`15` messages), with no hardcoded token in source.
+- [ ] Call the 30-day cleanup endpoint with proper authorization → verify old inactive chats are pruned without affecting recent rooms.
 
 ---
 

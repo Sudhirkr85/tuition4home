@@ -289,7 +289,7 @@ export default async function SubjectPage({ params }: PageProps) {
                 {/* High-Intent CTA Buttons */}
                 <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
                   <Link
-                    href="/request-tutor"
+                    href="/tutors"
                     className="btn btn-primary btn-lg btn-cta-pulse"
                     style={{
                       backgroundColor: '#0F6E56',
@@ -303,7 +303,7 @@ export default async function SubjectPage({ params }: PageProps) {
                     }}
                   >
                     <Sparkles size={17} color="#FDE047" style={{ animation: 'bounce 2s infinite' }} />
-                    <span>Request {payload.subject.name} Teacher</span>
+                    <span>Chat with {payload.subject.name} Tutors</span>
                     <ChevronRight size={17} />
                   </Link>
 
@@ -568,8 +568,8 @@ export default async function SubjectPage({ params }: PageProps) {
                       <Link href={`/tutors/${tutor.id}`} className="btn btn-secondary btn-sm" style={{ fontSize: '0.8rem' }}>
                         Profile
                       </Link>
-                      <Link href="/request-tutor" className="btn btn-primary btn-sm" style={{ backgroundColor: '#0F6E56', fontSize: '0.8rem' }}>
-                        Request
+                      <Link href="/tutors" className="btn btn-primary btn-sm" style={{ backgroundColor: '#0F6E56', fontSize: '0.8rem' }}>
+                        Chat Now
                       </Link>
                     </div>
                   </div>
@@ -624,8 +624,8 @@ export default async function SubjectPage({ params }: PageProps) {
                 </div>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
-                  <Link href="/request-tutor" className="btn btn-primary btn-lg btn-cta-pulse" style={{ backgroundColor: '#0F6E56', textDecoration: 'none' }}>
-                    <span>Book {payload.subject.name} Demo</span>
+                  <Link href="/tutors" className="btn btn-primary btn-lg btn-cta-pulse" style={{ backgroundColor: '#0F6E56', textDecoration: 'none' }}>
+                    <span>Chat with {payload.subject.name} Tutors</span>
                     <ChevronRight size={17} />
                   </Link>
                   <a href={`tel:${SSSAM_OFFICE_DETAILS.phones[0]}`} className="btn btn-secondary btn-lg" style={{ color: '#0F6E56', border: '2px solid #0F6E56', textDecoration: 'none' }}>
@@ -654,7 +654,7 @@ export default async function SubjectPage({ params }: PageProps) {
                     </div>
                   </div>
                   <div>
-                    <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 800, textTransform: 'uppercase' }}>COUNSELOR TIMINGS</div>
+                    <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 800, textTransform: 'uppercase' }}>SUPPORT TIMINGS</div>
                     <div style={{ color: '#0F172A', fontWeight: 600, marginTop: '2px' }}>{SSSAM_OFFICE_DETAILS.hours}</div>
                   </div>
                 </div>

@@ -4,20 +4,17 @@
  * Expiry Policy:
  * - Tutor Session: 30 Days
  * - Parent Session: 30 Days
- * - Counselor Session: 30 Days
  * - Admin Session: 7 Days
  */
 
 export const SESSION_KEYS = {
   ADMIN: 'tfh_admin_user',
-  COUNSELOR: 'tfh_counselor_user',
   TUTOR: 'tutor_session',
   PARENT: 'parent_session',
 } as const;
 
 export const SESSION_EXPIRY_DAYS = {
   ADMIN: 7,       // 7 Days
-  COUNSELOR: 30,  // 30 Days
   TUTOR: 30,      // 30 Days
   PARENT: 30,     // 30 Days
 } as const;

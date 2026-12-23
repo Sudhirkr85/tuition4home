@@ -43,7 +43,7 @@ export default function Footer() {
             </div>
 
             <p style={{ color: '#94A3B8', fontSize: '0.92rem', lineHeight: 1.6, marginBottom: '1.25rem' }}>
-              TuitionForHome is a tutoring mediation and management service operated by SSSAM Academy, Gurugram. Connecting parents with verified, background-checked Indian educators with transparent matching standards.
+              TuitionForHome is a direct home &amp; online tutor platform operated by SSSAM Academy, Gurugram. Parents browse nearest verified educators by location and chat directly — backed by our official support helpline.
             </p>
 
             {/* Social Media Links */}
@@ -179,7 +179,7 @@ export default function Footer() {
           {/* Col 4: SSSAM Physical Office & Contact */}
           <div>
             <h3 style={{ color: '#FFFFFF', fontSize: '1.1rem', fontWeight: 800, marginBottom: '1.25rem' }}>
-              Office & Support Desks
+              Office &amp; Support Helpline
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', fontSize: '0.88rem', color: '#CBD5E1' }}>
               <div style={{ display: 'flex', gap: '0.65rem' }}>

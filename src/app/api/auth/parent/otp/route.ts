@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendTransactionalEmail } from '@/lib/brevo';
+import { setSessionCookie, getAuthenticatedUser, SessionRole } from '@/lib/admin-auth';
 
 export async function POST(req: Request) {
   try {
@@ -15,7 +16,12 @@ export async function POST(req: Request) {
 
     // ── Action 1: SEND OTP ──────────────────────────────────────────────────
     if (action === 'SEND_OTP') {
-      const generatedCode = Math.floor(100000 + Math.random() * 900000).toString();
+      const isDevMock =
+        process.env.NODE_ENV !== 'production' &&
+        (!process.env.BREVO_API_KEY || process.env.BREVO_API_KEY.includes('mock'));
+      const generatedCode = isDevMock
+        ? '123456'
+        : Math.floor(100000 + Math.random() * 900000).toString();
       const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
 
       // Delete old OTPs for this email
@@ -64,6 +70,10 @@ export async function POST(req: Request) {
         subject: `Your Login Verification Code: ${generatedCode} | TuitionForHome`,
         htmlContent,
       });
+
+      if (process.env.NODE_ENV !== 'production' && (!process.env.BREVO_API_KEY || process.env.BREVO_API_KEY.includes('mock'))) {
+        console.log(`[DEV_PARENT_OTP] ${cleanEmail}: ${generatedCode}`);
+      }
 
       return NextResponse.json({
         success: true,
@@ -118,7 +128,7 @@ export async function POST(req: Request) {
         });
       }
 
-      return NextResponse.json({
+      const res = NextResponse.json({
         success: true,
         message: 'Parent authenticated successfully.',
         parent: {
@@ -129,42 +139,22 @@ export async function POST(req: Request) {
           role: user.role
         }
       });
+
+      return setSessionCookie(res, {
+        userId: user.id,
+        email: user.email,
+        role: user.role as SessionRole,
+        name: user.name,
+      });
     }
 
-    // ── Action 3: GOOGLE ONE-TAP LOGIN MOCK / SYNC ──────────────────────────
-    if (action === 'GOOGLE_LOGIN') {
-      const googleName = parentName || cleanEmail.split('@')[0];
-
-      let user = await prisma.user.findUnique({
-        where: { email: cleanEmail }
-      });
-
-      if (!user) {
-        user = await prisma.user.create({
-          data: {
-            email: cleanEmail,
-            name: googleName,
-            role: 'PARENT',
-            emailVerified: new Date(),
-          }
-        });
+    // ── Action 3: UPDATE PHONE NUMBER POST-VERIFICATION (authenticated only) ─
+    if (action === 'UPDATE_PHONE') {
+      const authUser = await getAuthenticatedUser(req);
+      if (!authUser) {
+        return NextResponse.json({ success: false, error: 'Please log in first.' }, { status: 401 });
       }
 
-      return NextResponse.json({
-        success: true,
-        message: 'Google login successful.',
-        parent: {
-          userId: user.id,
-          name: user.name,
-          email: user.email,
-          phone: user.phone || '',
-          role: user.role
-        }
-      });
-    }
-
-    // ── Action 4: UPDATE PHONE NUMBER POST-VERIFICATION ────────────────────
-    if (action === 'UPDATE_PHONE') {
       if (!phone) {
         return NextResponse.json({ success: false, error: 'Mobile number is required.' }, { status: 400 });
       }
@@ -175,11 +165,11 @@ export async function POST(req: Request) {
       }
 
       const user = await prisma.user.update({
-        where: { email: cleanEmail },
+        where: { id: authUser.userId },
         data: { phone: cleanPhone }
       });
 
-      return NextResponse.json({
+      const res = NextResponse.json({
         success: true,
         message: 'Phone number updated successfully.',
         parent: {
@@ -189,6 +179,13 @@ export async function POST(req: Request) {
           phone: user.phone || '',
           role: user.role
         }
+      });
+
+      return setSessionCookie(res, {
+        userId: user.id,
+        email: user.email,
+        role: user.role as SessionRole,
+        name: user.name,
       });
     }
 

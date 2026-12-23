@@ -16,7 +16,7 @@ export async function PATCH(
       budgetMonthly,
       commissionAmount,
       status,
-      performedBy = 'Counselor Desk',
+      performedBy = 'Admin Desk',
     } = body;
 
     if (gradeClass === undefined && subjectsNeeded === undefined && budgetMonthly === undefined && commissionAmount === undefined && status === undefined) {

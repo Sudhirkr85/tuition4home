@@ -1230,17 +1230,7 @@ export default async function TutorProfilePage({ params }: PageProps) {
                   </div>
                 </div>
 
-                {/* Primary Booking CTA */}
-                <Link
-                  href={`/request-tutor?tutor=${encodeURIComponent(tutorData.name)}`}
-                  className="btn btn-primary btn-lg"
-                  style={{ width: '100%', justifyContent: 'center', padding: '0.9rem', fontSize: '0.95rem', marginBottom: '0.85rem' }}
-                >
-                  <Sparkles size={18} />
-                  <span>Book Teacher ({tutorData.name.split(' ')[0]})</span>
-                </Link>
-
-                {/* Client Interactive Actions (WhatsApp & Share) */}
+                {/* Client Interactive Actions (Primary Chat Now, WhatsApp & Share) */}
                 <TutorProfileActions
                   tutorName={tutorData.name}
                   tutorId={params.id}
@@ -1278,8 +1268,8 @@ export default async function TutorProfilePage({ params }: PageProps) {
                       2
                     </div>
                     <div>
-                      <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0F172A' }}>Counselor Match &amp; Schedule</div>
-                      <div style={{ fontSize: '0.8rem', color: '#64748B', marginTop: '2px' }}>SSSAM Academy counselor coordinates directly with {tutorData.name.split(' ')[0]} within 2 hours.</div>
+                      <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0F172A' }}>Chat Directly &amp; Schedule</div>
+                      <div style={{ fontSize: '0.8rem', color: '#64748B', marginTop: '2px' }}>Start a direct chat with {tutorData.name.split(' ')[0]} to discuss timings, subjects, and requirements.</div>
                     </div>
                   </div>
 
@@ -1331,10 +1321,10 @@ export default async function TutorProfilePage({ params }: PageProps) {
                 </p>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: '#0F172A', fontWeight: 700, marginBottom: '0.4rem' }}>
                   <Phone size={15} color="#059669" />
-                  <span>Counselor Helpline: {SSSAM_OFFICE_DETAILS.phones[0]}</span>
+                  <span>Support Helpline: {SSSAM_OFFICE_DETAILS.phones[0]}</span>
                 </div>
                 <div style={{ fontSize: '0.76rem', color: '#64748B' }}>
-                  ⏰ Counselor Desk: Mon – Sun (9:00 AM – 8:00 PM)
+                  ⏰ Support Desk: Mon – Sun (9:00 AM – 8:00 PM)
                 </div>
               </div>
             </div>
@@ -1363,13 +1353,13 @@ export default async function TutorProfilePage({ params }: PageProps) {
             <MessageSquare size={18} />
           </a>
 
-          <Link
-            href={`/request-tutor?tutor=${encodeURIComponent(tutorData.name)}`}
+          <a
+            href="#tutor-profile-actions"
             className="btn btn-primary btn-sm"
-            style={{ padding: '0.65rem 1.15rem', fontSize: '0.85rem', fontWeight: 800 }}
+            style={{ padding: '0.65rem 1.15rem', fontSize: '0.85rem', fontWeight: 800, textDecoration: 'none' }}
           >
-            <span>Book Teacher</span>
-          </Link>
+            <span>Chat Now</span>
+          </a>
         </div>
       </div>
 

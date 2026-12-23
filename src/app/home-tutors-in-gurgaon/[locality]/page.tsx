@@ -188,7 +188,7 @@ export default async function LocalityPage({ params }: PageProps) {
         name: `How do I book a home tutor in ${loc.name}, Gurgaon?`,
         acceptedAnswer: {
           '@type': 'Answer',
-          text: `You can book a verified home tutor in ${loc.name} by submitting a tutor inquiry on TuitionForHome. Our academic counselors from SSSAM Academy will match the top tutor near ${loc.landmark} within 2 hours.`,
+          text: `You can find a verified home tutor in ${loc.name} by browsing nearby teachers on TuitionForHome and starting a direct chat with educators near ${loc.landmark}.`,
         },
       },
       {
@@ -264,13 +264,13 @@ export default async function LocalityPage({ params }: PageProps) {
                 </div>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
-                  <Link href="/" className="btn btn-primary btn-lg">
-                    <span>Request Home Tutor in {loc.name}</span>
+                  <Link href="/tutors" className="btn btn-primary btn-lg">
+                    <span>Chat with Tutors in {loc.name}</span>
                     <ArrowRight size={18} />
                   </Link>
                   <a href={`tel:${SSSAM_OFFICE_DETAILS.phones[0]}`} className="btn btn-secondary btn-lg">
                     <Phone size={18} />
-                    <span>Call Counselor</span>
+                    <span>Support Helpline</span>
                   </a>
                 </div>
               </div>
@@ -315,13 +315,13 @@ export default async function LocalityPage({ params }: PageProps) {
                 </div>
 
                 <h3 style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--color-slate-900)', marginBottom: '0.35rem' }}>
-                  Request Tutor in {loc.name}
+                  Find Tutors in {loc.name}
                 </h3>
                 <p style={{ fontSize: '0.85rem', color: 'var(--color-slate-600)', marginBottom: '1.25rem' }}>
-                  Get matched with top tutors near {loc.landmark} in under 2 hours.
+                  Browse verified tutors near {loc.landmark} and chat with them directly.
                 </p>
 
-                <form action="/request-tutor" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <form action="/tutors" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                   <div>
                     <label className="form-label">Grade / Board</label>
                     <select className="form-control">
@@ -429,7 +429,7 @@ export default async function LocalityPage({ params }: PageProps) {
                   How soon can a tutor start in {loc.name}?
                 </h4>
                 <p style={{ fontSize: '0.88rem', color: 'var(--color-slate-600)', lineHeight: 1.5 }}>
-                  Once you submit your inquiry, our academic counselor connects you with the shortlisted tutor in {loc.name} within 2 hours. Classes can start as early as the next day.
+                  Browse verified tutors in {loc.name} and start a direct chat right away. Once you finalize timings together, classes can start as early as the next day.
                 </p>
               </div>
 

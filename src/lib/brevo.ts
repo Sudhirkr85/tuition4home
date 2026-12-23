@@ -1,7 +1,9 @@
 /**
  * Brevo (formerly Sendinblue) Transactional Email Service Module
- * Handles automated email alerts for new parent leads, counselor notifications, and tutor KYC status.
+ * Handles automated email alerts for parent inquiries, unread chat notifications, and tutor KYC status.
  */
+
+import { DEFAULT_SUPPORT_PHONE } from '@/lib/constants';
 
 interface SendEmailParams {
   to: { email: string; name?: string }[];
@@ -81,15 +83,15 @@ export async function sendParentInquiryConfirmationEmail(
       <div style="background-color: #F8FAFC; border-radius: 8px; padding: 16px; margin-bottom: 20px; border: 1px solid #E2E8F0; font-size: 14px; color: #334155; line-height: 1.6;">
         <strong style="color: #0F172A;">What Happens Next:</strong>
         <ol style="padding-left: 20px; margin: 8px 0 0 0;">
-          <li>Our academic counselor at SSSAM Academy will review verified educators near your sector.</li>
-          <li>We will connect with you via phone/WhatsApp within <strong>2 hours</strong> to schedule your 1st class.</li>
-          <li>All classes come with a <strong>100% Free Tutor Replacement Guarantee</strong>.</li>
+          <li>Browse verified educators near your sector and start a <strong>direct chat</strong> with tutors from their profile.</li>
+          <li>Discuss timings, subjects, and demo class availability directly inside TuitionForHome.</li>
+          <li>Need assistance? Reach our official Support Helpline at <strong>${DEFAULT_SUPPORT_PHONE}</strong>.</li>
         </ol>
       </div>
 
       <div style="border-top: 1px solid #E2E8F0; padding-top: 16px; text-align: center; font-size: 12px; color: #94A3B8;">
         SSSAM Academy, M24 Ground Floor, Old DLF Colony, Sector 14, Gurugram, Haryana 122001<br />
-        Counselor Helpline: +91 92170 31899 | Email: support@sssamacademy.com
+        Official Support Helpline: ${DEFAULT_SUPPORT_PHONE} | Email: support@sssamacademy.com
       </div>
     </div>
   `;
@@ -97,6 +99,62 @@ export async function sendParentInquiryConfirmationEmail(
   return sendTransactionalEmail({
     to: [{ email: parentEmail, name: parentName }],
     subject: `Tuition Request Received — ${grade} (${subjects.join(', ')}) | TuitionForHome`,
+    htmlContent,
+  });
+}
+
+/**
+ * Sends an unread direct-chat notification email (respecting caller-side cooldown).
+ */
+export async function sendUnreadChatEmail({
+  toEmail,
+  toName,
+  senderName,
+  previewText,
+  roomUrl,
+}: {
+  toEmail: string;
+  toName: string;
+  senderName: string;
+  previewText: string;
+  roomUrl: string;
+}) {
+  const safePreview = previewText.length > 180 ? `${previewText.slice(0, 177)}...` : previewText;
+
+  const htmlContent = `
+    <div style="font-family: Arial, sans-serif; max-width: 580px; margin: 0 auto; background-color: #ffffff; padding: 28px; border-radius: 16px; border: 1px solid #e2e8f0;">
+      <div style="text-align: center; margin-bottom: 20px;">
+        <h2 style="color: #0F172A; margin: 0; font-size: 22px;">🎓 TuitionForHome</h2>
+        <p style="color: #64748B; font-size: 12px; margin: 4px 0 0 0;">Direct Parent ↔ Tutor Messaging</p>
+      </div>
+
+      <div style="background-color: #F0FDF4; border-radius: 12px; padding: 18px; border: 1px solid #BBF7D0; margin-bottom: 20px;">
+        <h3 style="color: #166534; margin: 0 0 8px 0; font-size: 16px;">New message from ${senderName}</h3>
+        <p style="color: #334155; font-size: 14px; margin: 0; line-height: 1.5; background: #ffffff; padding: 12px; border-radius: 8px; border-left: 4px solid #0F6E56;">
+          ${safePreview}
+        </p>
+      </div>
+
+      <p style="font-size: 13px; color: #64748B; line-height: 1.5; margin: 0 0 20px 0;">
+        Hi ${toName}, you have an unread message on TuitionForHome. Reply directly in your chat room to coordinate demo timings and details.
+      </p>
+
+      <div style="text-align: center; margin-bottom: 20px;">
+        <a href="${roomUrl}" style="background-color: #0F6E56; color: #ffffff; text-decoration: none; padding: 12px 26px; border-radius: 10px; font-weight: bold; font-size: 14px; display: inline-block;">
+          Open Chat &amp; Reply →
+        </a>
+      </div>
+
+      <div style="border-top: 1px solid #E2E8F0; margin-top: 24px; padding-top: 16px; text-align: center; font-size: 11px; color: #94A3B8; line-height: 1.5;">
+        SSSAM Academy • M24 Ground Floor, Old DLF Colony, Sector 14, Gurugram, Haryana 122001<br />
+        Official Support Helpline: ${DEFAULT_SUPPORT_PHONE} | Email: support@sssamacademy.com
+      </div>
+    </div>
+  `;
+
+  return sendTransactionalEmail({
+    to: [{ email: toEmail, name: toName }],
+    subject: `New message from ${senderName} | TuitionForHome`,
     htmlContent,
   });
 }
@@ -128,9 +186,9 @@ export async function sendTutorProfileSubmittedEmail(
       <div style="background-color: #F8FAFC; border-radius: 12px; padding: 18px 20px; border: 1px solid #E2E8F0; margin-bottom: 20px;">
         <strong style="color: #0F172A; font-size: 14px; display: block; margin-bottom: 10px;">Verification Process &amp; Next Steps:</strong>
         <ol style="margin: 0; padding-left: 20px; color: #334155; font-size: 13px; line-height: 1.7;">
-          <li><strong>Document &amp; KYC Verification:</strong> Our academic team at SSSAM Academy will review your uploaded government ID and degree certificates.</li>
-          <li><strong>Academic Screening:</strong> A counselor will connect with you via phone/WhatsApp within 24–48 hours for a quick telephonic demo screening.</li>
-          <li><strong>Profile Activation:</strong> Once verified, your educator profile will go live with the <em>SSSAM Verified Badge</em> to receive student demo requests and 1-on-1 home tuition leads.</li>
+          <li><strong>Document &amp; KYC Verification:</strong> Our admin team at SSSAM Academy will review your uploaded government ID and degree certificates.</li>
+          <li><strong>Review &amp; Approval:</strong> We will contact you if any clarification or document update is needed (Official Support Helpline: ${DEFAULT_SUPPORT_PHONE}).</li>
+          <li><strong>Profile Activation:</strong> Once verified, your educator profile will go live with the <em>SSSAM Verified Badge</em> so parents can chat with you directly on TuitionForHome.</li>
         </ol>
       </div>
 
@@ -146,7 +204,7 @@ export async function sendTutorProfileSubmittedEmail(
 
       <div style="border-top: 1px solid #E2E8F0; margin-top: 24px; padding-top: 16px; text-align: center; font-size: 11px; color: #94A3B8; line-height: 1.5;">
         SSSAM Academy • M24 Ground Floor, Old DLF Colony, Sector 14, Gurugram, Haryana 122001<br />
-        Tutor Support Desk: +91 92170 31899 | Email: support@sssamacademy.com
+        Official Support Helpline: ${DEFAULT_SUPPORT_PHONE} | Email: support@sssamacademy.com
       </div>
     </div>
   `;
@@ -184,20 +242,20 @@ export async function sendTutorVerifiedEmail(
         <strong style="color: #0F172A; font-size: 14px; display: block; margin-bottom: 10px;">Your Profile is Now Active:</strong>
         <ul style="margin: 0; padding-left: 20px; color: #334155; font-size: 13px; line-height: 1.7;">
           <li><strong>Verified Badge:</strong> Your profile displays the official <em>SSSAM Verified Educator</em> badge.</li>
-          <li><strong>Live in Search:</strong> Parents searching for tutors in your subjects &amp; sectors in Gurgaon can view your profile and book demo classes.</li>
-          <li><strong>Direct Counselor Matching:</strong> Our academic counselors will prioritize assigning high-matching 1-on-1 home tuition leads in your area.</li>
+          <li><strong>Live in Search:</strong> Parents searching for tutors in your subjects &amp; sectors can view your profile and start a direct chat.</li>
+          <li><strong>Direct Parent Chat:</strong> Check your Messages tab inside your dashboard to respond quickly to new inquiries and arrange demos.</li>
         </ul>
       </div>
 
       <p style="font-size: 13px; color: #64748B; line-height: 1.5; margin: 0 0 20px 0;">
-        Make sure your WhatsApp number and notifications are active to receive instant demo class inquiries from our counselors.
+        Keep your profile availability updated and respond promptly to parent messages to maximize your confirmed tuitions. For help, reach our official Support Helpline at ${DEFAULT_SUPPORT_PHONE}.
       </p>
 
       <!-- WhatsApp Community Invitation Card -->
       <div style="background: linear-gradient(135deg, #25D366 0%, #128C7E 100%); border-radius: 12px; padding: 20px; text-align: center; color: #ffffff; margin-bottom: 20px; box-shadow: 0 4px 14px rgba(18, 140, 126, 0.25);">
         <h3 style="color: #ffffff; margin: 0 0 6px 0; font-size: 17px; font-weight: 800;">📲 Join Verified Tutors WhatsApp Community</h3>
         <p style="color: #E8F8F5; font-size: 13px; margin: 0 0 14px 0; line-height: 1.5;">
-          Get direct 1-on-1 student inquiries, urgent demo alerts, and interact with 500+ top educators in Gurgaon &amp; NCR.
+          Get platform updates, urgent demo alerts, and connect with verified educators in Gurgaon &amp; NCR.
         </p>
         <a href="https://chat.whatsapp.com/D4KS3LRWcja6vNAtOCRcM4" target="_blank" rel="noopener noreferrer" style="background-color: #ffffff; color: #075E54; text-decoration: none; padding: 11px 24px; border-radius: 8px; font-weight: 800; font-size: 14px; display: inline-block; box-shadow: 0 2px 8px rgba(0,0,0,0.15);">
           👉 Join WhatsApp Community Now
@@ -212,7 +270,7 @@ export async function sendTutorVerifiedEmail(
 
       <div style="border-top: 1px solid #E2E8F0; margin-top: 24px; padding-top: 16px; text-align: center; font-size: 11px; color: #94A3B8; line-height: 1.5;">
         SSSAM Academy • M24 Ground Floor, Old DLF Colony, Sector 14, Gurugram, Haryana 122001<br />
-        Tutor Support Desk: +91 92170 31899 | Email: support@sssamacademy.com
+        Official Support Helpline: ${DEFAULT_SUPPORT_PHONE} | Email: support@sssamacademy.com
       </div>
     </div>
   `;
@@ -248,7 +306,7 @@ export async function sendTutorKYCRejectedEmail(
       </div>
 
       <div style="background-color: #F8FAFC; border-radius: 12px; padding: 18px 20px; border: 1px solid #E2E8F0; margin-bottom: 20px;">
-        <strong style="color: #0F172A; font-size: 14px; display: block; marginBottom: 8px;">Reviewer Note / Reason:</strong>
+        <strong style="color: #0F172A; font-size: 14px; display: block; margin-bottom: 8px;">Reviewer Note / Reason:</strong>
         <div style="background-color: #FFFFFF; padding: 12px 16px; border-radius: 8px; border-left: 4px solid #EF4444; font-size: 13px; color: #334155; line-height: 1.6;">
           &ldquo;${rejectionReason}&rdquo;
         </div>
@@ -258,7 +316,7 @@ export async function sendTutorKYCRejectedEmail(
         <strong>How to Resolve:</strong>
         <ol style="margin: 6px 0 0 0; padding-left: 18px;">
           <li>Log in to your Tutor Profile dashboard.</li>
-          <li>Go to the <strong>KYC & Security</strong> section.</li>
+          <li>Go to the <strong>KYC &amp; Security</strong> section.</li>
           <li>Upload a clear, un-cropped, high-resolution copy of your ${docTypeLabel} and click Save.</li>
         </ol>
       </div>
@@ -271,7 +329,7 @@ export async function sendTutorKYCRejectedEmail(
 
       <div style="border-top: 1px solid #E2E8F0; margin-top: 24px; padding-top: 16px; text-align: center; font-size: 11px; color: #94A3B8; line-height: 1.5;">
         SSSAM Academy • M24 Ground Floor, Old DLF Colony, Sector 14, Gurugram, Haryana 122001<br />
-        Tutor Helpdesk: +91 92170 31899 | Email: support@sssamacademy.com
+        Official Support Helpline: ${DEFAULT_SUPPORT_PHONE} | Email: support@sssamacademy.com
       </div>
     </div>
   `;

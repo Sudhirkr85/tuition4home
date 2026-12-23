@@ -221,16 +221,16 @@ export default function TuitionHubPage() {
                   Need Guidance Choosing the Right Educator?
                 </h3>
                 <p style={{ color: '#CBD5E1', fontSize: '0.94rem', lineHeight: 1.6, marginBottom: '1.5rem' }}>
-                  Our academic counselors from Sector 14 Gurugram will analyze your child’s current grade, school syllabus, and learning speed to match the ideal verified teacher in 2 hours.
+                  Browse verified educators near your sector and chat directly to discuss your child&apos;s grade, syllabus, and learning goals. For help, reach our official Support Helpline.
                 </p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem' }}>
-                  <Link href="/request-tutor" className="btn btn-primary" style={{ backgroundColor: '#059669', textDecoration: 'none' }}>
+                  <Link href="/tutors" className="btn btn-primary" style={{ backgroundColor: '#059669', textDecoration: 'none' }}>
                     <Sparkles size={16} />
-                    <span>Request Free Callback</span>
+                    <span>Find &amp; Chat Tutors</span>
                   </Link>
                   <a href={`tel:${SSSAM_OFFICE_DETAILS.phones[0]}`} className="btn btn-secondary" style={{ color: '#0F172A', textDecoration: 'none' }}>
                     <Phone size={16} />
-                    <span>Call Counselor Desk</span>
+                    <span>Support Helpline</span>
                   </a>
                 </div>
               </div>

@@ -95,7 +95,7 @@ body {
 .mobile-only-flex {
   display: flex !important;
 }
-@media (min-width: 1024px) {
+@media (min-width: 1200px) {
   .desktop-nav {
     display: flex !important;
     align-items: center;

@@ -29,7 +29,7 @@ import { SSSAM_OFFICE_DETAILS } from '@/lib/data';
 function ParentLoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const rawRedirect = searchParams?.get('redirectTo');
+  const rawRedirect = searchParams?.get('redirectTo') || searchParams?.get('redirect');
   const targetUrl = rawRedirect && rawRedirect.startsWith('/') ? rawRedirect : '/parent/dashboard';
   const isReviewRedirect = targetUrl.includes('/tutor/review');
 
@@ -44,8 +44,9 @@ function ParentLoginContent() {
   const [successMsg, setSuccessMsg] = useState('');
   const [verifiedParent, setVerifiedParent] = useState<any>(null);
 
-  // If already logged in, redirect to target URL
+  // If already logged in, redirect to target URL (but never interrupt PHONE step)
   useEffect(() => {
+    if (step === 'PHONE') return;
     const saved = localStorage.getItem('parent_session');
     if (saved) {
       try {
@@ -54,14 +55,14 @@ function ParentLoginContent() {
           localStorage.removeItem('parent_session');
           return;
         }
-        router.push(targetUrl);
+        router.replace(targetUrl);
         return;
       } catch {}
     }
     if (authStatus === 'authenticated' && authSession?.user?.email) {
-      router.push(targetUrl);
+      router.replace(targetUrl);
     }
-  }, [router, authStatus, authSession, targetUrl]);
+  }, [router, authStatus, authSession, targetUrl, step]);
 
   // Step 1: Send OTP to Email
   const handleSendOtp = async (e: React.FormEvent) => {
@@ -97,10 +98,9 @@ function ParentLoginContent() {
     }
   };
 
-  // Step 2: Verify Email OTP
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!otpCode || otpCode.length < 6) {
+  // Step 2: Verify Email OTP (supports auto-submit when 6 digits entered)
+  const verifyOtpCode = async (code: string) => {
+    if (!code || code.length < 6) {
       setErrorMsg('Please enter the complete 6-digit code.');
       return;
     }
@@ -114,7 +114,7 @@ function ParentLoginContent() {
         body: JSON.stringify({
           action: 'VERIFY_OTP',
           email,
-          otpCode,
+          otpCode: code,
           parentName,
         }),
       });
@@ -129,10 +129,10 @@ function ParentLoginContent() {
         localStorage.setItem('parent_session', JSON.stringify(session));
         window.dispatchEvent(new Event('storage'));
 
-        // If parent has no phone number and no specific redirect was requested, prompt phone step
-        if (!data.parent.phone && !rawRedirect) {
+        // Always prompt for mobile number if missing so support team can call when needed
+        if (!data.parent.phone) {
           setStep('PHONE');
-          setSuccessMsg('Email verified! Enter your mobile number for WhatsApp alerts.');
+          setSuccessMsg('Email verified! Please enter your 10-digit mobile number so our support team can reach you if needed.');
         } else {
           router.push(targetUrl);
         }
@@ -144,6 +144,11 @@ function ParentLoginContent() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await verifyOtpCode(otpCode);
   };
 
   // Step 3: Save Mobile Number Post-Verification
@@ -300,16 +305,16 @@ function ParentLoginContent() {
           <h1 style={{
             fontSize: 'clamp(2rem, 3vw, 2.75rem)',
             fontWeight: 900,
-            color: '#FFFFFF',
+            color: '#0F172A',
             lineHeight: 1.2,
             letterSpacing: '-0.02em',
             marginBottom: '1rem',
           }}>
-            Your Child&apos;s Academic Growth, <span style={{ color: '#38BDF8' }}>Managed with Excellence.</span>
+            Your Child&apos;s Academic Growth, <span style={{ color: '#0F6E56' }}>Managed with Excellence.</span>
           </h1>
 
-          <p style={{ fontSize: '0.95rem', color: '#94A3B8', lineHeight: 1.6, maxWidth: '520px', marginBottom: '2.5rem' }}>
-            Access verified educator assignments, post feedback, track monthly class logs, view test reports, and experience seamless home tuition coordination.
+          <p style={{ fontSize: '0.95rem', color: '#475569', lineHeight: 1.6, maxWidth: '520px', marginBottom: '2.5rem' }}>
+            Find nearest verified educators by location, chat directly with teachers, and stay supported by our official SSSAM Academy helpline.
           </p>
 
           {/* Key Benefits Pillars */}
@@ -359,7 +364,7 @@ function ParentLoginContent() {
                   Free Tutor Replacement Guarantee
                 </h3>
                 <p style={{ fontSize: '0.82rem', color: '#94A3B8', marginTop: '0.2rem', lineHeight: 1.45 }}>
-                  Unsatisfied at any point? Our academic counselors assign an alternate top-tier mentor at zero extra charge.
+                  Unsatisfied at any point? Reach our support team to connect with an alternate top-tier mentor at zero extra charge.
                 </p>
               </div>
             </div>
@@ -384,7 +389,7 @@ function ParentLoginContent() {
                   Dedicated Academic Helpline
                 </h3>
                 <p style={{ fontSize: '0.82rem', color: '#94A3B8', marginTop: '0.2rem', lineHeight: 1.45 }}>
-                  Physical Center at Sector 14 Gurgaon. Direct counselor support at {SSSAM_OFFICE_DETAILS.phones[0]}.
+                  Physical Center at Sector 14 Gurgaon. Official support helpline at {SSSAM_OFFICE_DETAILS.phones[0]}.
                 </p>
               </div>
             </div>
@@ -503,9 +508,51 @@ function ParentLoginContent() {
               </div>
             )}
 
-            {/* STEP 1: INITIAL LOGIN / EMAIL INPUT */}
+            {/* STEP 1: INITIAL LOGIN / GOOGLE FIRST */}
             {step === 'INPUT' && (
               <>
+                {/* Google 1-Click Login at the Top */}
+                <button
+                  type="button"
+                  onClick={handleGoogleLogin}
+                  disabled={loading}
+                  style={{
+                    width: '100%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.75rem',
+                    padding: '0.9rem 1.25rem',
+                    backgroundColor: '#FFFFFF',
+                    border: '1.5px solid #CBD5E1',
+                    borderRadius: '14px',
+                    fontSize: '0.95rem',
+                    fontWeight: 700,
+                    color: '#0F172A',
+                    cursor: 'pointer',
+                    boxShadow: '0 2px 6px rgba(15,23,42,0.06)',
+                    transition: 'all 0.2s ease',
+                    boxSizing: 'border-box'
+                  }}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                  </svg>
+                  <span>Continue with Google</span>
+                </button>
+
+                {/* Divider */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', margin: '1.35rem 0 1.25rem 0' }}>
+                  <div style={{ flex: 1, height: '1px', backgroundColor: '#E2E8F0' }} />
+                  <span style={{ fontSize: '0.72rem', color: '#94A3B8', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    OR USE EMAIL OTP
+                  </span>
+                  <div style={{ flex: 1, height: '1px', backgroundColor: '#E2E8F0' }} />
+                </div>
+
                 <form onSubmit={handleSendOtp} style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
                   <div className="form-group">
                     <label className="form-label" style={{ fontWeight: 700, fontSize: '0.86rem' }}>
@@ -564,48 +611,6 @@ function ParentLoginContent() {
                     <ArrowRight size={18} />
                   </button>
                 </form>
-
-                {/* Divider */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', margin: '1.5rem 0 1.25rem 0' }}>
-                  <div style={{ flex: 1, height: '1px', backgroundColor: '#E2E8F0' }} />
-                  <span style={{ fontSize: '0.72rem', color: '#94A3B8', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                    OR CONTINUE WITH GOOGLE
-                  </span>
-                  <div style={{ flex: 1, height: '1px', backgroundColor: '#E2E8F0' }} />
-                </div>
-
-                {/* Google 1-Click Login at the Bottom */}
-                <button
-                  type="button"
-                  onClick={handleGoogleLogin}
-                  disabled={loading}
-                  style={{
-                    width: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.75rem',
-                    padding: '0.85rem 1.25rem',
-                    backgroundColor: '#F8FAFC',
-                    border: '1.5px solid #E2E8F0',
-                    borderRadius: '14px',
-                    fontSize: '0.92rem',
-                    fontWeight: 700,
-                    color: '#334155',
-                    cursor: 'pointer',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
-                    transition: 'all 0.2s ease',
-                    boxSizing: 'border-box'
-                  }}
-                >
-                  <svg width="20" height="20" viewBox="0 0 24 24">
-                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                  </svg>
-                  <span>Sign in with Google</span>
-                </button>
               </>
             )}
 
@@ -622,7 +627,13 @@ function ParentLoginContent() {
                     autoFocus
                     placeholder="• • • • • •"
                     value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/\D/g, '').slice(0, 6);
+                      setOtpCode(val);
+                      if (val.length === 6 && !loading) {
+                        verifyOtpCode(val);
+                      }
+                    }}
                     className="form-control"
                     style={{
                       textAlign: 'center',
@@ -712,7 +723,7 @@ function ParentLoginContent() {
                     <Phone size={16} color="#94A3B8" style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)' }} />
                   </div>
                   <span style={{ fontSize: '0.74rem', color: '#64748B', marginTop: '0.35rem', display: 'block' }}>
-                    Our counselors will share matched tutor class confirmations on this number.
+                    Use this number for direct tutor coordination and official support updates.
                   </span>
                 </div>
 
@@ -765,8 +776,8 @@ function ParentLoginContent() {
               gap: '0.5rem',
             }}>
               <span>Looking for a tutor?</span>
-              <Link href="/request-tutor" style={{ color: '#2563EB', fontWeight: 700, textDecoration: 'none' }}>
-                Request Home Tutor →
+              <Link href="/tutors" style={{ color: '#2563EB', fontWeight: 700, textDecoration: 'none' }}>
+                Find &amp; Chat Tutors →
               </Link>
             </div>
           </div>

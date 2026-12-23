@@ -78,7 +78,7 @@ export default function PrivacyPolicyPage() {
               <p>Collected information is used exclusively to:</p>
               <ul style={{ paddingLeft: '1.25rem', marginTop: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                 <li>Connect parents with background-audited tutors in their residential sector.</li>
-                <li>Enable academic counselors at SSSAM Academy to coordinate 1-on-1 trial classes.</li>
+                <li>Enable direct Parent ↔ Tutor messaging and support through our official Support Helpline at SSSAM Academy.</li>
                 <li>Verify tutor KYC credentials and maintain our safe educator directory.</li>
                 <li>Send important service updates, class schedule notifications, and trial confirmations.</li>
               </ul>

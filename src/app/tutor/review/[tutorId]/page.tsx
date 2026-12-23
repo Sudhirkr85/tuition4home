@@ -421,7 +421,7 @@ export default function TutorPublicReviewPage({
             {/* Quick Direct Booking CTA */}
             <div className="tutor-review-cta-wrap">
               <a
-                href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`Hello TuitionForHome Counselor! I want to book teacher ${tutorName} (ID: TFH-${tutorId.slice(0, 6).toUpperCase()}) for home tuition in Gurgaon.`)}`}
+                href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`Hello TuitionForHome Support! I have a question about tutor ${tutorName} (ID: TFH-${tutorId.slice(0, 6).toUpperCase()}) for home tuition in Gurgaon.`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-primary"
@@ -440,7 +440,7 @@ export default function TutorPublicReviewPage({
                 }}
               >
                 <Phone size={16} />
-                <span>Book Teacher</span>
+                <span>Call Support Helpline</span>
               </a>
 
               <span style={{ fontSize: '0.72rem', color: 'var(--text-light)', textAlign: 'center' }}>

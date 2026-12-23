@@ -10,8 +10,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: 'Email or Mobile number is required.' }, { status: 400 });
     }
 
-    // Generate a random 6-digit OTP
-    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+    // Generate a 6-digit OTP (fixed 123456 in local dev without Brevo key)
+    const isDevMock =
+      process.env.NODE_ENV !== 'production' &&
+      (!process.env.BREVO_API_KEY || process.env.BREVO_API_KEY.includes('mock'));
+    const otpCode = isDevMock
+      ? '123456'
+      : Math.floor(100000 + Math.random() * 900000).toString();
     const expiresAt = new Date(Date.now() + 5 * 60000); // 5 minutes expiry
 
     // Save the OTP in the database

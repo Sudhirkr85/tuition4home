@@ -93,7 +93,7 @@ export const SEO_MODIFIERS: SEOModifier[] = [
     modifier: 'one-on-one',
     label: 'Personalized 1-on-1',
     badge: '🎯 100% Dedicated Attention',
-    ctaText: 'Book 1-on-1 Free Session',
+    ctaText: 'Chat with Verified Tutors',
     descriptionPrefix:
       'Zero crowd distractions. Custom study pace tailored to your child’s unique strengths, learning style, and school syllabus timetable.',
     isTopModifier: true,

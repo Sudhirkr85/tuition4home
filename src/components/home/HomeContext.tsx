@@ -1,11 +1,11 @@
 'use client';
 
 import React, { createContext, useContext, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { MockTutor } from '@/lib/data';
 import { PromoVideoData } from '@/components/PromoVideoModal';
 
-const BookingModal = dynamic(() => import('@/components/BookingModal'), { ssr: false });
 const VideoModal = dynamic(() => import('@/components/VideoModal'), { ssr: false });
 const PromoVideoModal = dynamic(() => import('@/components/PromoVideoModal'), { ssr: false });
 const StickyMobileBar = dynamic(() => import('@/components/StickyMobileBar'), { ssr: false });
@@ -27,38 +27,17 @@ export function useHomeContext() {
 }
 
 export function HomeClientProvider({ children }: { children: React.ReactNode }) {
-  const [bookingOpen, setBookingOpen] = useState(false);
-  const [selectedTutorForBooking, setSelectedTutorForBooking] = useState<{
-    tutorName?: string;
-    tutorAvatar?: string;
-    tutorDegree?: string;
-    tutorRate?: number;
-    tutorId?: string;
-    grade?: string;
-    mode?: string;
-    subject?: string;
-  } | undefined>(undefined);
-
+  const router = useRouter();
   const [activeVideoTutor, setActiveVideoTutor] = useState<MockTutor | null>(null);
   const [activePromoVideo, setActivePromoVideo] = useState<PromoVideoData | null>(null);
 
-  const openBooking = (tutor?: MockTutor, prefill?: { grade?: string; mode?: string }) => {
-    if (tutor) {
-      setSelectedTutorForBooking({
-        tutorName: tutor.name,
-        tutorAvatar: tutor.avatarUrl,
-        tutorDegree: tutor.highestDegree,
-        tutorRate: tutor.hourlyRateHome,
-        tutorId: tutor.id,
-        grade: tutor.classes?.[0],
-        subject: tutor.subjects?.[0],
-      });
-    } else if (prefill) {
-      setSelectedTutorForBooking(prefill);
+  // Direct chat workflow: route users straight to tutor profile or directory
+  const openBooking = (tutor?: MockTutor) => {
+    if (tutor?.id) {
+      router.push(`/tutors/${encodeURIComponent(tutor.id)}`);
     } else {
-      setSelectedTutorForBooking(undefined);
+      router.push('/tutors');
     }
-    setBookingOpen(true);
   };
 
   const openVideo = (tutor: MockTutor) => {
@@ -72,15 +51,6 @@ export function HomeClientProvider({ children }: { children: React.ReactNode }) 
   return (
     <HomeContext.Provider value={{ openBooking, openVideo, openPromoVideo }}>
       {children}
-
-      {/* Global Client Modals */}
-      {bookingOpen && (
-        <BookingModal
-          isOpen={bookingOpen}
-          onClose={() => setBookingOpen(false)}
-          initialData={selectedTutorForBooking}
-        />
-      )}
 
       {activeVideoTutor && (
         <VideoModal
@@ -99,12 +69,12 @@ export function HomeClientProvider({ children }: { children: React.ReactNode }) 
           onClose={() => setActivePromoVideo(null)}
           onOpenBooking={() => {
             setActivePromoVideo(null);
-            openBooking();
+            router.push('/tutors');
           }}
         />
       )}
 
-      <StickyMobileBar onOpenBooking={() => openBooking()} />
+      <StickyMobileBar onOpenBooking={() => router.push('/tutors')} />
     </HomeContext.Provider>
   );
 }

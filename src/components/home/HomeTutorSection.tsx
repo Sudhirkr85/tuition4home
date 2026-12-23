@@ -222,18 +222,17 @@ export function HomeTutorSection() {
                 Teacher Verification &amp; Matching Active
               </h3>
               <p style={{ color: 'var(--text-muted)', fontSize: '0.94rem', maxWidth: '540px', margin: '0 auto 1.75rem auto', lineHeight: 1.6 }}>
-                SSSAM Academy academic counselors are actively matching verified teachers across all Gurgaon sectors. Submit your requirement to get matched directly within 2 hours!
+                Browse verified tutors across Gurgaon sorted nearest to you and start a direct chat anytime — no middleman!
               </p>
               <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  onClick={() => openBooking()}
+                <Link
+                  href="/tutors"
                   className="btn btn-primary"
-                  style={{ padding: '0.75rem 1.75rem', backgroundColor: 'var(--brand-teal)' }}
+                  style={{ padding: '0.75rem 1.75rem', backgroundColor: 'var(--brand-teal)', textDecoration: 'none' }}
                 >
-                  <span>Request a Home Teacher</span>
+                  <span>Browse &amp; Chat Tutors</span>
                   <ChevronRight size={16} />
-                </button>
+                </Link>
                 <Link href="/tutor/register" className="btn btn-secondary" style={{ padding: '0.75rem 1.75rem' }}>
                   <span>Apply as Educator</span>
                 </Link>
@@ -451,15 +450,14 @@ export function HomeTutorSection() {
                       >
                         Profile
                       </Link>
-                      <button
-                        type="button"
-                        onClick={() => openBooking(tutor)}
+                      <Link
+                        href={`/tutors/${tutor.id}`}
                         className="btn btn-primary btn-sm"
-                        style={{ fontSize: '0.78rem', padding: '0.45rem 0.75rem', backgroundColor: '#0F6E56' }}
+                        style={{ fontSize: '0.78rem', padding: '0.45rem 0.75rem', backgroundColor: '#0F6E56', textDecoration: 'none' }}
                       >
-                        <span>Book Demo</span>
+                        <span>Chat Now</span>
                         <ChevronRight size={14} />
-                      </button>
+                      </Link>
                     </div>
                   </div>
                 </div>

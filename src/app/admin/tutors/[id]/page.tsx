@@ -108,8 +108,7 @@ export default function DedicatedTutorAuditPage({ params }: { params?: { id?: st
     if (typeof window === 'undefined') return {};
     try {
       const adminSession = localStorage.getItem('tfh_admin_user');
-      const counselorSession = localStorage.getItem('tfh_counselor_user');
-      const session = adminSession ? JSON.parse(adminSession) : (counselorSession ? JSON.parse(counselorSession) : null);
+      const session = adminSession ? JSON.parse(adminSession) : null;
       if (session) {
         return {
           'x-admin-email': session.email || '',
@@ -155,18 +154,13 @@ export default function DedicatedTutorAuditPage({ params }: { params?: { id?: st
     }
   };
 
-  // Detect who is viewing: admin or counselor, and verify session
+  // Verify admin session
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const counselorSession = localStorage.getItem('tfh_counselor_user');
       const adminSession = localStorage.getItem('tfh_admin_user');
-      if (!counselorSession && !adminSession) {
+      if (!adminSession) {
         router.push('/admin/login');
         return;
-      }
-      if (counselorSession && !adminSession) {
-        setBackUrl('/counselor');
-        setBackLabel('Back to Counselor Portal');
       }
     }
   }, [router]);
@@ -440,15 +434,13 @@ export default function DedicatedTutorAuditPage({ params }: { params?: { id?: st
     try {
       if (actionType === 'ACTIVATE_TUTOR' || actionType === 'DEACTIVATE_TUTOR') {
         const isAvailable = actionType === 'ACTIVATE_TUTOR';
-        const res = await fetch('/api/counselor/tutors/approve', {
-          method: 'POST',
+        const res = await fetch(`/api/admin/tutors/${encodeURIComponent(tutor.id)}`, {
+          method: 'PATCH',
           headers: {
             'Content-Type': 'application/json',
             ...getAuthHeaders(),
           },
           body: JSON.stringify({
-            tutorId: tutor.id,
-            action: 'TOGGLE_AVAILABILITY',
             isAvailable
           })
         });
@@ -473,15 +465,16 @@ export default function DedicatedTutorAuditPage({ params }: { params?: { id?: st
           });
         }
       } else if (actionType === 'REJECT_PROFILE') {
-        const res = await fetch('/api/counselor/tutors/approve', {
-          method: 'POST',
+        const res = await fetch(`/api/admin/tutors/${encodeURIComponent(tutor.id)}`, {
+          method: 'PATCH',
           headers: {
             'Content-Type': 'application/json',
             ...getAuthHeaders(),
           },
           body: JSON.stringify({
-            tutorId: tutor.id,
-            action: 'REJECT_PROFILE',
+            status: 'REJECTED',
+            isVerified: false,
+            isAvailable: false,
             rejectionNote: modalNoteText
           })
         });
@@ -506,15 +499,16 @@ export default function DedicatedTutorAuditPage({ params }: { params?: { id?: st
           });
         }
       } else if (actionType === 'APPROVE_FINAL' || actionType === 'REACTIVATE_PROFILE') {
-        const res = await fetch('/api/counselor/tutors/approve', {
-          method: 'POST',
+        const res = await fetch(`/api/admin/tutors/${encodeURIComponent(tutor.id)}`, {
+          method: 'PATCH',
           headers: {
             'Content-Type': 'application/json',
             ...getAuthHeaders(),
           },
           body: JSON.stringify({
-            tutorId: tutor.id,
-            action: 'APPROVE_FINAL_PROFILE'
+            status: 'ACTIVE_VERIFIED',
+            isVerified: true,
+            isAvailable: true
           })
         });
 
@@ -542,14 +536,13 @@ export default function DedicatedTutorAuditPage({ params }: { params?: { id?: st
         const docType = isDocId ? 'ID_DOC' : 'DEGREE_DOC';
         const decision = (actionType === 'APPROVE_ID' || actionType === 'APPROVE_DEGREE') ? 'APPROVED' : 'REJECTED';
 
-        const res = await fetch('/api/counselor/tutors/approve', {
-          method: 'POST',
+        const res = await fetch(`/api/admin/tutors/${encodeURIComponent(tutor.id)}`, {
+          method: 'PATCH',
           headers: {
             'Content-Type': 'application/json',
             ...getAuthHeaders(),
           },
           body: JSON.stringify({
-            tutorId: tutor.id,
             action: 'REVIEW_DOCUMENT',
             docType,
             decision,

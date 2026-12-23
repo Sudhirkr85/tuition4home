@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { signOut, useSession } from 'next-auth/react';
-import { Phone, Menu, X, ShieldCheck, ChevronRight, LogOut, User, Settings, GraduationCap } from 'lucide-react';
+import { Phone, Menu, X, ShieldCheck, ChevronRight, LogOut, User, Settings, GraduationCap, MessageCircle } from 'lucide-react';
 import { SSSAM_OFFICE_DETAILS } from '@/lib/data';
 
 interface NavbarProps {
@@ -22,6 +22,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
   const [tutorSession, setTutorSession] = useState<{ userId?: string; name?: string; email?: string; image?: string; avatarUrl?: string } | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
   const desktopDropdownRef = useRef<HTMLDivElement>(null);
   const mobileDropdownRef = useRef<HTMLDivElement>(null);
 
@@ -57,6 +58,35 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
       }
     }
   }, [authSession, isTutorRoute]);
+
+  // Poll unread chat count lightly so logged-in Parent/Tutor sees notification dot on Home & every page
+  useEffect(() => {
+    if (!parentSession && !tutorSession) {
+      setUnreadChatCount(0);
+      return;
+    }
+    let cancelled = false;
+    const isTutorActive = isTutorRoute ? Boolean(tutorSession) : !parentSession && Boolean(tutorSession);
+    const loadUnread = () => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      fetch('/api/chat/rooms', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (cancelled || !data?.success || !Array.isArray(data.rooms)) return;
+          const total = data.rooms.reduce((sum: number, room: any) => {
+            return sum + Number(isTutorActive ? room.tutorUnreadCount || 0 : room.parentUnreadCount || 0);
+          }, 0);
+          setUnreadChatCount(total);
+        })
+        .catch(() => {});
+    };
+    loadUnread();
+    const timer = setInterval(loadUnread, 10000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [parentSession, tutorSession, isTutorRoute]);
 
   // Load from localStorage on mount & when storage/custom events trigger
   useEffect(() => {
@@ -327,14 +357,8 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
             </Link>
 
             <Link
-              href="/request-tutor"
-              onClick={(e) => {
-                setDropdownOpen(false);
-                if (onOpenBooking) {
-                  e.preventDefault();
-                  onOpenBooking();
-                }
-              }}
+              href="/tutors"
+              onClick={() => setDropdownOpen(false)}
               style={{
                 display: 'flex', alignItems: 'center', gap: '0.65rem',
                 padding: '0.65rem 1rem', borderRadius: '10px',
@@ -345,7 +369,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
               onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
             >
               <ShieldCheck size={16} color="#059669" />
-              <span>Request Home Teacher</span>
+              <span>Find &amp; Chat Tutors</span>
             </Link>
           </>
         ) : (
@@ -475,28 +499,89 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
         {/* Desktop Actions */}
         <div className="desktop-nav" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', whiteSpace: 'nowrap' }}>
           {mounted && activeSession ? (
-            /* ── Logged-in: Avatar + Dropdown ── */
-            <div ref={desktopDropdownRef} style={{ position: 'relative' }}>
-              <button
-                type="button"
-                onClick={() => setDropdownOpen(prev => !prev)}
+            /* ── Logged-in: Direct Chat Shortcut (with unread badge) + Avatar Dropdown ── */
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <Link
+                href={activeRole === 'tutor' ? '/tutor/profile?tab=chats' : '/parent/dashboard?tab=chats'}
+                aria-label="Open chats"
+                title="Direct Chats"
                 style={{
-                  background: 'none',
-                  border: 'none',
-                  padding: 0,
-                  cursor: 'pointer',
-                  display: 'flex',
+                  position: 'relative',
+                  display: 'inline-flex',
                   alignItems: 'center',
+                  justifyContent: 'center',
+                  width: '38px',
+                  height: '38px',
+                  borderRadius: '50%',
+                  backgroundColor: unreadChatCount > 0 ? '#ECFDF5' : '#F1F5F9',
+                  border: unreadChatCount > 0 ? '1.5px solid #34D399' : '1px solid #E2E8F0',
+                  color: '#0F766E',
+                  textDecoration: 'none',
                 }}
               >
-                <UserAvatar
-                  name={activeSession.name}
-                  image={activeSession.image || activeSession.avatarUrl}
-                  role={activeRole || 'tutor'}
-                  size={38}
-                />
-              </button>
-              {dropdownOpen && <DropdownMenu />}
+                <MessageCircle size={18} />
+                {unreadChatCount > 0 && (
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: '-4px',
+                      right: '-4px',
+                      minWidth: '18px',
+                      height: '18px',
+                      padding: '0 4px',
+                      borderRadius: '999px',
+                      backgroundColor: '#EF4444',
+                      color: '#FFFFFF',
+                      fontSize: '0.66rem',
+                      fontWeight: 800,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      border: '2px solid #FFFFFF',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    {unreadChatCount > 9 ? '9+' : unreadChatCount}
+                  </span>
+                )}
+              </Link>
+              <div ref={desktopDropdownRef} style={{ position: 'relative' }}>
+                <button
+                  type="button"
+                  onClick={() => setDropdownOpen(prev => !prev)}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    padding: 0,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    position: 'relative',
+                  }}
+                >
+                  <UserAvatar
+                    name={activeSession.name}
+                    image={activeSession.image || activeSession.avatarUrl}
+                    role={activeRole || 'tutor'}
+                    size={38}
+                  />
+                  {unreadChatCount > 0 && (
+                    <span
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        right: 0,
+                        width: '10px',
+                        height: '10px',
+                        borderRadius: '50%',
+                        backgroundColor: '#EF4444',
+                        border: '2px solid #FFFFFF',
+                      }}
+                    />
+                  )}
+                </button>
+                {dropdownOpen && <DropdownMenu />}
+              </div>
             </div>
           ) : (
             /* ── Logged-out: Clear Parent vs Tutor actions ── */
@@ -530,29 +615,9 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
                 <span>I&apos;m a Teacher</span>
               </Link>
 
-              {/* For Parents Login */}
+              {/* For Parents - Direct Tutor Chat CTA */}
               <Link
-                href="/parent/login"
-                style={{
-                  fontSize: '0.84rem',
-                  fontWeight: 700,
-                  color: '#1D4ED8',
-                  textDecoration: 'none',
-                  padding: '0.45rem 0.65rem',
-                }}
-              >
-                Parent Login
-              </Link>
-
-              {/* For Parents - Book Home Tutor CTA */}
-              <Link
-                href="/request-tutor"
-                onClick={(e) => {
-                  if (onOpenBooking) {
-                    e.preventDefault();
-                    onOpenBooking();
-                  }
-                }}
+                href="/tutors"
                 className="btn btn-primary btn-sm"
                 style={{
                   textDecoration: 'none',
@@ -564,7 +629,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
                   boxShadow: '0 4px 14px rgba(6, 95, 70, 0.25)',
                 }}
               >
-                <span>Find a Teacher</span>
+                <span>Find &amp; Chat Tutors</span>
                 <div className="btn-arrow"><ChevronRight size={14} /></div>
               </Link>
             </>
@@ -574,21 +639,82 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
         {/* Mobile Actions */}
         <div className="mobile-only-flex" style={{ alignItems: 'center', gap: '0.5rem' }}>
           {mounted && activeSession ? (
-            <div ref={mobileDropdownRef} style={{ position: 'relative' }}>
-              <button
-                type="button"
-                onClick={() => setDropdownOpen(prev => !prev)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+            <>
+              <Link
+                href={activeRole === 'tutor' ? '/tutor/profile?tab=chats' : '/parent/dashboard?tab=chats'}
+                aria-label="Open chats"
+                title="Direct Chats"
+                style={{
+                  position: 'relative',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '50%',
+                  backgroundColor: unreadChatCount > 0 ? '#ECFDF5' : '#F1F5F9',
+                  border: unreadChatCount > 0 ? '1.5px solid #34D399' : '1px solid #E2E8F0',
+                  color: '#0F766E',
+                  textDecoration: 'none',
+                  flexShrink: 0,
+                }}
               >
-                <UserAvatar
-                  name={activeSession.name}
-                  image={activeSession.image || activeSession.avatarUrl}
-                  role={activeRole || 'tutor'}
-                  size={36}
-                />
-              </button>
-              {dropdownOpen && <DropdownMenu />}
-            </div>
+                <MessageCircle size={17} />
+                {unreadChatCount > 0 && (
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: '-4px',
+                      right: '-4px',
+                      minWidth: '17px',
+                      height: '17px',
+                      padding: '0 4px',
+                      borderRadius: '999px',
+                      backgroundColor: '#EF4444',
+                      color: '#FFFFFF',
+                      fontSize: '0.62rem',
+                      fontWeight: 800,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      border: '2px solid #FFFFFF',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    {unreadChatCount > 9 ? '9+' : unreadChatCount}
+                  </span>
+                )}
+              </Link>
+              <div ref={mobileDropdownRef} style={{ position: 'relative' }}>
+                <button
+                  type="button"
+                  onClick={() => setDropdownOpen(prev => !prev)}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, position: 'relative', display: 'flex' }}
+                >
+                  <UserAvatar
+                    name={activeSession.name}
+                    image={activeSession.image || activeSession.avatarUrl}
+                    role={activeRole || 'tutor'}
+                    size={36}
+                  />
+                  {unreadChatCount > 0 && (
+                    <span
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        right: 0,
+                        width: '9px',
+                        height: '9px',
+                        borderRadius: '50%',
+                        backgroundColor: '#EF4444',
+                        border: '2px solid #FFFFFF',
+                      }}
+                    />
+                  )}
+                </button>
+                {dropdownOpen && <DropdownMenu />}
+              </div>
+            </>
           ) : (
             <Link
               href="/tutor/register"
@@ -657,52 +783,28 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
               👨‍👩‍👧 For Parents &amp; Students
             </div>
             <Link
-              href="/request-tutor"
-              onClick={(e) => {
-                setMobileMenuOpen(false);
-                if (onOpenBooking) {
-                  e.preventDefault();
-                  onOpenBooking();
-                }
-              }}
+              href="/tutors"
+              onClick={() => setMobileMenuOpen(false)}
               className="btn btn-primary"
               style={{ justifyContent: 'center', backgroundColor: '#065F46', padding: '0.65rem 1rem', fontSize: '0.88rem', fontWeight: 800 }}
             >
-              <span>Get a Home Teacher</span>
+              <span>Find &amp; Chat Tutors</span>
               <ChevronRight size={16} />
             </Link>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
+            {mounted && parentSession && (
               <Link
-                href="/tutors"
+                href="/parent/dashboard"
                 onClick={() => setMobileMenuOpen(false)}
                 className="btn btn-secondary"
-                style={{ flex: 1, justifyContent: 'center', fontSize: '0.78rem', padding: '0.45rem' }}
+                style={{ justifyContent: 'center', fontSize: '0.82rem', padding: '0.5rem', color: '#1D4ED8', fontWeight: 700 }}
               >
-                Find Teachers
+                Parent Dashboard
               </Link>
-              {mounted && parentSession ? (
-                <Link
-                  href="/parent/dashboard"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="btn btn-secondary"
-                  style={{ flex: 1, justifyContent: 'center', fontSize: '0.78rem', padding: '0.45rem', color: '#1D4ED8', fontWeight: 700 }}
-                >
-                  Parent Dashboard
-                </Link>
-              ) : (
-                <Link
-                  href="/parent/login"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="btn btn-secondary"
-                  style={{ flex: 1, justifyContent: 'center', fontSize: '0.78rem', padding: '0.45rem', color: '#1D4ED8' }}
-                >
-                  Parent Login
-                </Link>
-              )}
-            </div>
+            )}
           </div>
 
-          {/* Section 2: For Teachers / Tutors */}
+          {/* Section 2: For Teachers / Tutors (hide when logged in as Parent) */}
+          {!(mounted && activeRole === 'parent') && (
           <div style={{
             backgroundColor: '#F0FDF4',
             border: '1px solid #BBF7D0',
@@ -741,6 +843,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
               <span>{mounted && tutorSession ? 'My Teacher Dashboard' : 'I\u0027m a Teacher'}</span>
             </Link>
           </div>
+          )}
 
           {/* Section 3: Explore & Information Links */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', paddingTop: '0.35rem' }}>

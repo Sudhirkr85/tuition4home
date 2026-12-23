@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { verifyAdmin } from '@/lib/admin-auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,11 +29,16 @@ export async function GET(req: Request) {
     const take = limit ? Math.min(Math.max(1, parseInt(limit, 10)), 100) : 50;
     const skip = page ? Math.max(0, (parseInt(page, 10) - 1) * take) : 0;
 
+    const includeAllParam = searchParams.get('includeAll') === 'true';
+    const isAdminIncludeAll = includeAllParam && Boolean(await verifyAdmin(req));
+
     // Database-level indexed filtering
-    const whereClause: any = {
-      status: 'ACTIVE_VERIFIED',
-      isAvailable: true,
-    };
+    const whereClause: any = isAdminIncludeAll
+      ? {}
+      : {
+          status: 'ACTIVE_VERIFIED',
+          isAvailable: true,
+        };
 
     if (locality && locality.trim()) {
       whereClause.serviceAreas = { contains: locality.trim() };
@@ -77,7 +83,11 @@ export async function GET(req: Request) {
           hourlyRateOnlineMin: true,
           hourlyRateOnlineMax: true,
           monthlyRateMin: true,
+          status: true,
           isVerified: true,
+          isAvailable: true,
+          formattedAddress: true,
+          createdAt: true,
           hasPoliceCheck: true,
           gender: true,
           rating: true,
@@ -173,7 +183,11 @@ export async function GET(req: Request) {
         hourlyRateOnlineMin: tp.hourlyRateOnlineMin || tp.hourlyRateOnline || 400,
         hourlyRateOnlineMax: tp.hourlyRateOnlineMax || 800,
         monthlyRateMin: tp.monthlyRateMin || 6000,
+        status: tp.status,
         isVerified: tp.isVerified,
+        isAvailable: tp.isAvailable,
+        formattedAddress: tp.formattedAddress || '',
+        createdAt: tp.createdAt ? new Date(tp.createdAt).toISOString() : undefined,
         hasPoliceCheck: tp.hasPoliceCheck,
         gender: tp.gender || 'FEMALE',
         rating: calculatedRating,
@@ -194,7 +208,9 @@ export async function GET(req: Request) {
       },
       {
         headers: {
-          'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=120',
+          'Cache-Control': isAdminIncludeAll
+            ? 'no-store'
+            : 'public, s-maxage=30, stale-while-revalidate=120',
         },
       }
     );

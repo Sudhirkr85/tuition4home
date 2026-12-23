@@ -3,15 +3,16 @@ import { prisma } from '@/lib/prisma';
 import { decrypt } from '@/lib/crypto';
 import { uploadToCloudinary } from '@/lib/cloudinary';
 import sharp from 'sharp';
-import { verifyAdminOrCounselor } from '@/lib/admin-auth';
+import { verifyAdmin } from '@/lib/admin-auth';
+import { sendTutorKYCRejectedEmail } from '@/lib/brevo';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request, { params }: { params: { id: string } }) {
-  const authUser = await verifyAdminOrCounselor(req);
+  const authUser = await verifyAdmin(req);
   if (!authUser) {
     return NextResponse.json(
-      { success: false, error: 'Unauthorized: Admin or Counselor access required.' },
+      { success: false, error: 'Unauthorized: Admin access required.' },
       { status: 401 }
     );
   }
@@ -128,10 +129,10 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
 }
 
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
-  const authUser = await verifyAdminOrCounselor(req);
+  const authUser = await verifyAdmin(req);
   if (!authUser) {
     return NextResponse.json(
-      { success: false, error: 'Unauthorized: Admin or Counselor access required.' },
+      { success: false, error: 'Unauthorized: Admin access required.' },
       { status: 401 }
     );
   }
@@ -144,7 +145,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       where: {
         OR: [{ id: tutorId }, { userId: tutorId }]
       },
-      include: { user: true }
+      include: { user: true, kycDoc: true }
     });
 
     if (!existing) {
@@ -152,7 +153,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
         where: {
           OR: [{ id: tutorId }, { email: tutorId }]
         },
-        include: { tutorProfile: { include: { user: true } } }
+        include: { tutorProfile: { include: { user: true, kycDoc: true } } }
       });
       if (user?.tutorProfile) {
         existing = user.tutorProfile;
@@ -161,6 +162,46 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 
     if (!existing) {
       return NextResponse.json({ success: false, error: 'Tutor not found.' }, { status: 404 });
+    }
+
+    // 0. Document-level KYC review action
+    if (body.action === 'REVIEW_DOCUMENT') {
+      const { docType, decision, rejectionNote } = body;
+      if (docType !== 'ID_DOC' && docType !== 'DEGREE_DOC') {
+        return NextResponse.json({ success: false, error: 'Invalid docType. Expected ID_DOC or DEGREE_DOC.' }, { status: 400 });
+      }
+      if (decision !== 'APPROVED' && decision !== 'REJECTED') {
+        return NextResponse.json({ success: false, error: 'Invalid decision. Expected APPROVED or REJECTED.' }, { status: 400 });
+      }
+      if (!existing.kycDoc) {
+        return NextResponse.json({ success: false, error: 'No KYC document record found for this tutor.' }, { status: 404 });
+      }
+
+      const cleanNote = typeof rejectionNote === 'string' ? rejectionNote.trim() : '';
+      const kycUpdates = docType === 'ID_DOC'
+        ? { idStatus: decision, idRejectionNote: decision === 'REJECTED' ? (cleanNote || 'Document rejected by admin.') : null }
+        : { degreeStatus: decision, degreeRejectionNote: decision === 'REJECTED' ? (cleanNote || 'Document rejected by admin.') : null };
+
+      const updatedKyc = await prisma.tutorKYC.update({
+        where: { id: existing.kycDoc.id },
+        data: kycUpdates,
+      });
+
+      if (decision === 'REJECTED' && existing.user.email) {
+        const docLabel = docType === 'ID_DOC' ? 'Government ID Document' : 'Degree Certificate';
+        sendTutorKYCRejectedEmail(
+          existing.user.email,
+          existing.user.name,
+          docLabel,
+          cleanNote || 'Please re-upload a clear, valid copy.'
+        ).catch((err) => console.error('[KYC_REJECT_EMAIL_ERROR]:', err));
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: `${docType === 'ID_DOC' ? 'Government ID' : 'Degree Certificate'} marked as ${decision}.`,
+        kycDoc: updatedKyc,
+      });
     }
 
     // 1. Update User basic info if provided
@@ -237,6 +278,19 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     if (body.isAvailable !== undefined) profileUpdates.isAvailable = Boolean(body.isAvailable);
     if (body.hasPoliceCheck !== undefined) profileUpdates.hasPoliceCheck = Boolean(body.hasPoliceCheck);
     if (body.rating !== undefined) profileUpdates.rating = parseFloat(body.rating);
+
+    // Keep KYC doc statuses in sync when admin approves & activates entire profile
+    if (body.status === 'ACTIVE_VERIFIED' && body.isVerified === true && existing.kycDoc) {
+      await prisma.tutorKYC.update({
+        where: { id: existing.kycDoc.id },
+        data: {
+          idStatus: 'APPROVED',
+          idRejectionNote: null,
+          degreeStatus: 'APPROVED',
+          degreeRejectionNote: null,
+        },
+      });
+    }
 
     const updatedProfile = await prisma.tutorProfile.update({
       where: { id: existing.id },

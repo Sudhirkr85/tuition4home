@@ -181,12 +181,12 @@ export default function PromoVideoModal({ video, onClose, onOpenBooking }: Promo
                   justifyContent: 'center',
                 }}
               >
-                <span>Request Free Demo Tutor</span>
+                <span>Chat with Verified Tutors</span>
                 <ChevronRight size={16} />
               </button>
             )}
             <a
-              href="https://wa.me/919217031899?text=Hello%20SSSAM%20Academy%2C%20I%20watched%20your%20video%20and%20want%20to%20know%20more%20about%20home%20tuition."
+              href="tel:+919217031899"
               target="_blank"
               rel="noopener noreferrer"
               style={{
@@ -204,7 +204,7 @@ export default function PromoVideoModal({ video, onClose, onOpenBooking }: Promo
               }}
             >
               <MessageSquare size={16} />
-              <span>WhatsApp</span>
+              <span>Support</span>
             </a>
           </div>
         </div>

@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS `User` (
     `passwordHash` VARCHAR(191) NULL,
     `phone` VARCHAR(191) NULL,
     `image` LONGTEXT NULL,
-    `role` ENUM('SUPER_ADMIN', 'TELECALLER', 'TUTOR', 'PARENT') NOT NULL DEFAULT 'PARENT',
+    `role` ENUM('SUPER_ADMIN', 'TUTOR', 'PARENT') NOT NULL DEFAULT 'PARENT',
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updatedAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
 
@@ -121,7 +121,6 @@ CREATE TABLE IF NOT EXISTS `Lead` (
     `budgetMonthly` INTEGER NULL,
     `genderPreference` VARCHAR(191) NULL,
     `status` ENUM('NEW_LEAD', 'CONTACTED', 'INTERESTED', 'CALL_SCHEDULED', 'TUTOR_MATCHED', 'DEMO_SCHEDULED', 'DEMO_COMPLETED', 'TUITION_CONFIRMED', 'COMMISSION_RECEIVED', 'LOST') NOT NULL DEFAULT 'NEW_LEAD',
-    `assignedCallerId` VARCHAR(191) NULL,
     `assignedTutorId` VARCHAR(191) NULL,
     `demoDate` DATETIME(3) NULL,
     `commissionAmount` INTEGER NULL,
@@ -206,12 +205,53 @@ CREATE TABLE IF NOT EXISTS `PlatformConfig` (
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
+-- 10. Create ChatRoom Table
+CREATE TABLE IF NOT EXISTS `ChatRoom` (
+    `id` VARCHAR(191) NOT NULL,
+    `parentId` VARCHAR(191) NOT NULL,
+    `tutorId` VARCHAR(191) NOT NULL,
+    `status` VARCHAR(191) NOT NULL DEFAULT 'ACTIVE',
+    `approxDistanceKm` DOUBLE NULL,
+    `parentLocality` VARCHAR(191) NULL,
+    `messageCount` INTEGER NOT NULL DEFAULT 0,
+    `parentUnreadCount` INTEGER NOT NULL DEFAULT 0,
+    `tutorUnreadCount` INTEGER NOT NULL DEFAULT 0,
+    `longChatAlertSent` BOOLEAN NOT NULL DEFAULT false,
+    `lastEmailNotifiedAt` DATETIME(3) NULL,
+    `lastMessageText` VARCHAR(200) NULL,
+    `lastMessageAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updatedAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+
+    UNIQUE INDEX `ChatRoom_parentId_tutorId_key`(`parentId`, `tutorId`),
+    INDEX `ChatRoom_parentId_lastMessageAt_idx`(`parentId`, `lastMessageAt`),
+    INDEX `ChatRoom_tutorId_lastMessageAt_idx`(`tutorId`, `lastMessageAt`),
+    INDEX `ChatRoom_lastMessageAt_idx`(`lastMessageAt`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- 11. Create ChatMessage Table
+CREATE TABLE IF NOT EXISTS `ChatMessage` (
+    `id` VARCHAR(191) NOT NULL,
+    `roomId` VARCHAR(191) NOT NULL,
+    `senderId` VARCHAR(191) NOT NULL,
+    `senderRole` VARCHAR(191) NOT NULL,
+    `senderName` VARCHAR(191) NOT NULL,
+    `content` TEXT NOT NULL,
+    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+
+    INDEX `ChatMessage_roomId_createdAt_idx`(`roomId`, `createdAt`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
 -- Foreign Keys Configuration
 ALTER TABLE `TutorProfile` ADD CONSTRAINT `TutorProfile_userId_fkey` FOREIGN KEY (`userId`) REFERENCES `User`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE `TutorKYC` ADD CONSTRAINT `TutorKYC_tutorId_fkey` FOREIGN KEY (`tutorId`) REFERENCES `TutorProfile`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE `Lead` ADD CONSTRAINT `Lead_parentId_fkey` FOREIGN KEY (`parentId`) REFERENCES `User`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
-ALTER TABLE `Lead` ADD CONSTRAINT `Lead_assignedCallerId_fkey` FOREIGN KEY (`assignedCallerId`) REFERENCES `User`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 ALTER TABLE `Lead` ADD CONSTRAINT `Lead_assignedTutorId_fkey` FOREIGN KEY (`assignedTutorId`) REFERENCES `TutorProfile`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 ALTER TABLE `LeadActivity` ADD CONSTRAINT `LeadActivity_leadId_fkey` FOREIGN KEY (`leadId`) REFERENCES `Lead`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE `Review` ADD CONSTRAINT `Review_tutorId_fkey` FOREIGN KEY (`tutorId`) REFERENCES `TutorProfile`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE `Review` ADD CONSTRAINT `Review_reviewerId_fkey` FOREIGN KEY (`reviewerId`) REFERENCES `User`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE `ChatRoom` ADD CONSTRAINT `ChatRoom_parentId_fkey` FOREIGN KEY (`parentId`) REFERENCES `User`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE `ChatRoom` ADD CONSTRAINT `ChatRoom_tutorId_fkey` FOREIGN KEY (`tutorId`) REFERENCES `TutorProfile`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE `ChatMessage` ADD CONSTRAINT `ChatMessage_roomId_fkey` FOREIGN KEY (`roomId`) REFERENCES `ChatRoom`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;

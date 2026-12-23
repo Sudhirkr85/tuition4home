@@ -1,15 +1,15 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { verifyAdminOrCounselor } from '@/lib/admin-auth';
+import { verifyAdmin } from '@/lib/admin-auth';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
-  // Enforce Admin / Counselor Authentication to protect Parent PII
-  const authUser = await verifyAdminOrCounselor(req);
+  // Enforce Admin Authentication to protect Parent PII
+  const authUser = await verifyAdmin(req);
   if (!authUser) {
     return NextResponse.json(
-      { success: false, error: 'Unauthorized: Admin or Counselor authentication required.' },
+      { success: false, error: 'Unauthorized: Admin authentication required.' },
       { status: 401 }
     );
   }

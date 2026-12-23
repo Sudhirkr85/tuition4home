@@ -133,7 +133,7 @@ const Step2Illustration = () => (
   <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
     <Image
       src="/images/how-it-works/step2_matching.webp"
-      alt="Counselor Proximity Match"
+      alt="Direct Chat with Nearest Verified Tutors"
       width={600}
       height={330}
       style={{
@@ -260,9 +260,9 @@ export default function HowItWorks({ onOpenBooking }: { onOpenBooking: () => voi
     },
     {
       stepNumber: 2,
-      badgeText: 'Matched in < 2 Hours',
-      title: 'Counselor Proximity Match',
-      description: 'SSSAM Academy academic supervisor shortlists top verified faculty living within 3.5 km of your residence.',
+      badgeText: 'Direct & Instant',
+      title: 'Chat with Nearest Verified Tutors',
+      description: 'Browse verified tutors sorted by distance and chat directly to discuss timings, subjects, and requirements—with our official support helpline always available.',
       icon: <Users size={18} />,
       accentColor: '#0284C7',
       bgColor: 'linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 100%)',
@@ -271,9 +271,9 @@ export default function HowItWorks({ onOpenBooking }: { onOpenBooking: () => voi
     },
     {
       stepNumber: 3,
-      badgeText: 'Zero Pressure',
-      title: '1st In-Person Academic Class',
-      description: 'Meet your matched educator for the 1st scheduled class at your home. Evaluate conceptual clarity and syllabus pacing.',
+      badgeText: 'Direct Chat',
+      title: 'Coordinate & Start Classes',
+      description: 'Chat directly with your chosen tutor to finalize timings, fees, and your first class — supported by our official helpline.',
       icon: <BookOpen size={18} />,
       accentColor: '#7C3AED',
       bgColor: 'linear-gradient(135deg, #F5F3FF 0%, #EDE9FE 100%)',

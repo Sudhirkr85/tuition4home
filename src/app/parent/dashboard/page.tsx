@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useSession, signOut } from 'next-auth/react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import ChatBox, { ChatRoomInfo } from '@/components/ChatBox';
 import { 
   ShieldCheck, 
   User as UserIcon, 
@@ -73,10 +74,49 @@ export default function ParentDashboardPage() {
     image?: string;
   } | null>(null);
 
-  const [activeTab, setActiveTab] = useState<'PROFILE' | 'BOOKINGS' | 'REVIEWS'>('PROFILE');
+  const [activeTab, setActiveTab] = useState<'PROFILE' | 'BOOKINGS' | 'CHATS' | 'REVIEWS'>('PROFILE');
   const [loading, setLoading] = useState(true);
   const [leads, setLeads] = useState<ParentLead[]>([]);
   const [reviews, setReviews] = useState<ParentReview[]>([]);
+  const [chatRooms, setChatRooms] = useState<any[]>([]);
+  const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
+  const [chatsLoading, setChatsLoading] = useState(false);
+
+  const fetchChatRooms = async () => {
+    setChatsLoading(true);
+    try {
+      const res = await fetch('/api/chat/rooms', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      const rooms = Array.isArray(data?.rooms) ? data.rooms : Array.isArray(data) ? data : [];
+      setChatRooms(rooms);
+    } catch {
+      // ignore
+    } finally {
+      setChatsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get('tab');
+      const roomParam = params.get('roomId');
+      if (tabParam && tabParam.toLowerCase() === 'chats') {
+        setActiveTab('CHATS');
+      }
+      if (roomParam) {
+        setSelectedRoomId(roomParam);
+        setActiveTab('CHATS');
+      }
+    }
+    fetchChatRooms();
+  }, []);
+
+  const totalUnreadChats = chatRooms.reduce(
+    (sum, r) => sum + (Number(r?.parentUnreadCount) || 0),
+    0
+  );
 
   // Profile Form States
   const [parentName, setParentName] = useState('');
@@ -540,60 +580,85 @@ export default function ParentDashboardPage() {
         />
 
         {/* =========================================================================
-            DASHBOARD TABS HEADER
+            DASHBOARD TABS HEADER — Clean 3-tab equal-width bar (Zero scroll)
             ========================================================================= */}
         <div style={{
-          display: 'flex',
-          gap: '0.65rem',
-          borderBottom: '2px solid #E2E8F0',
-          marginBottom: '1.75rem',
-          overflowX: 'auto',
-          paddingBottom: '0.5rem'
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, 1fr)',
+          gap: '0.4rem',
+          backgroundColor: '#FFFFFF',
+          border: '1px solid #E2E8F0',
+          borderRadius: '14px',
+          padding: '0.35rem',
+          marginBottom: '1.5rem',
+          boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
         }}>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('CHATS');
+              fetchChatRooms();
+            }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.35rem',
+              padding: '0.6rem 0.5rem',
+              borderRadius: '10px',
+              fontSize: '0.84rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              border: 'none',
+              whiteSpace: 'nowrap',
+              backgroundColor: activeTab === 'CHATS' ? '#0F6E56' : 'transparent',
+              color: activeTab === 'CHATS' ? '#FFFFFF' : '#475569',
+              boxShadow: activeTab === 'CHATS' ? '0 3px 10px rgba(15, 110, 86, 0.22)' : 'none',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            <MessageSquare size={15} style={{ flexShrink: 0 }} />
+            <span>Chats ({chatRooms.length})</span>
+            {totalUnreadChats > 0 && (
+              <span
+                style={{
+                  backgroundColor: '#EF4444',
+                  color: '#FFFFFF',
+                  fontSize: '0.65rem',
+                  fontWeight: 800,
+                  padding: '0.1rem 0.4rem',
+                  borderRadius: '999px',
+                  lineHeight: 1.2,
+                }}
+              >
+                {totalUnreadChats}
+              </span>
+            )}
+          </button>
+
           <button
             type="button"
             onClick={() => setActiveTab('PROFILE')}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '0.45rem',
-              padding: '0.65rem 1.15rem',
-              borderRadius: '12px',
-              fontSize: '0.88rem',
+              justifyContent: 'center',
+              gap: '0.35rem',
+              padding: '0.6rem 0.5rem',
+              borderRadius: '10px',
+              fontSize: '0.84rem',
               fontWeight: 800,
               cursor: 'pointer',
               border: 'none',
-              backgroundColor: activeTab === 'PROFILE' ? '#0F6E56' : '#FFFFFF',
-              color: activeTab === 'PROFILE' ? '#FFFFFF' : '#64748B',
-              boxShadow: activeTab === 'PROFILE' ? '0 4px 12px rgba(15, 110, 86, 0.2)' : 'none',
-              transition: 'all 0.2s ease'
+              whiteSpace: 'nowrap',
+              backgroundColor: activeTab === 'PROFILE' ? '#0F6E56' : 'transparent',
+              color: activeTab === 'PROFILE' ? '#FFFFFF' : '#475569',
+              boxShadow: activeTab === 'PROFILE' ? '0 3px 10px rgba(15, 110, 86, 0.22)' : 'none',
+              transition: 'all 0.15s ease',
             }}
           >
-            <UserIcon size={16} />
-            <span>My Profile &amp; Photo</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('BOOKINGS')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-              padding: '0.65rem 1.15rem',
-              borderRadius: '12px',
-              fontSize: '0.88rem',
-              fontWeight: 800,
-              cursor: 'pointer',
-              border: 'none',
-              backgroundColor: activeTab === 'BOOKINGS' ? '#0F6E56' : '#FFFFFF',
-              color: activeTab === 'BOOKINGS' ? '#FFFFFF' : '#64748B',
-              boxShadow: activeTab === 'BOOKINGS' ? '0 4px 12px rgba(15, 110, 86, 0.2)' : 'none',
-              transition: 'all 0.2s ease'
-            }}
-          >
-            <Calendar size={16} />
-            <span>My Tuition Requests ({leads.length})</span>
+            <UserIcon size={15} style={{ flexShrink: 0 }} />
+            <span>Profile</span>
           </button>
 
           <button
@@ -602,21 +667,23 @@ export default function ParentDashboardPage() {
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '0.45rem',
-              padding: '0.65rem 1.15rem',
-              borderRadius: '12px',
-              fontSize: '0.88rem',
+              justifyContent: 'center',
+              gap: '0.35rem',
+              padding: '0.6rem 0.5rem',
+              borderRadius: '10px',
+              fontSize: '0.84rem',
               fontWeight: 800,
               cursor: 'pointer',
               border: 'none',
-              backgroundColor: activeTab === 'REVIEWS' ? '#0F6E56' : '#FFFFFF',
-              color: activeTab === 'REVIEWS' ? '#FFFFFF' : '#64748B',
-              boxShadow: activeTab === 'REVIEWS' ? '0 4px 12px rgba(15, 110, 86, 0.2)' : 'none',
-              transition: 'all 0.2s ease'
+              whiteSpace: 'nowrap',
+              backgroundColor: activeTab === 'REVIEWS' ? '#0F6E56' : 'transparent',
+              color: activeTab === 'REVIEWS' ? '#FFFFFF' : '#475569',
+              boxShadow: activeTab === 'REVIEWS' ? '0 3px 10px rgba(15, 110, 86, 0.22)' : 'none',
+              transition: 'all 0.15s ease',
             }}
           >
-            <Star size={16} />
-            <span>My Reviews &amp; Ratings ({reviews.length})</span>
+            <Star size={15} style={{ flexShrink: 0 }} />
+            <span>Reviews ({reviews.length})</span>
           </button>
         </div>
 
@@ -1047,13 +1114,125 @@ export default function ParentDashboardPage() {
                         style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
                       >
                         <Phone size={13} />
-                        <span>Counselor Help</span>
+                        <span>Support Helpline</span>
                       </a>
                     </div>
                   </div>
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {/* =========================================================================
+            TAB: MY CHATS (DIRECT TUTOR CHAT)
+            ========================================================================= */}
+        {activeTab === 'CHATS' && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.25rem', alignItems: 'start' }}>
+            <div style={{ backgroundColor: '#FFFFFF', borderRadius: '20px', border: '1px solid #E2E8F0', overflow: 'hidden' }}>
+              <div style={{ padding: '0.9rem 1.1rem', borderBottom: '1px solid #E2E8F0', fontWeight: 800, fontSize: '0.95rem', color: '#0F172A', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>Tutor Conversations</span>
+                <Link href="/tutors" style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0F6E56', textDecoration: 'none' }}>
+                  + Find Tutors
+                </Link>
+              </div>
+              {chatsLoading && chatRooms.length === 0 ? (
+                <div style={{ padding: '2rem', textAlign: 'center', color: '#64748B', fontSize: '0.88rem' }}>
+                  Loading chats...
+                </div>
+              ) : chatRooms.length === 0 ? (
+                <div style={{ padding: '2rem 1.25rem', textAlign: 'center', color: '#64748B', fontSize: '0.88rem' }}>
+                  <p style={{ margin: '0 0 1rem 0' }}>No active chats yet. Browse nearby verified tutors and tap Chat Now.</p>
+                  <Link href="/tutors" className="btn btn-primary btn-sm" style={{ backgroundColor: '#0F6E56', textDecoration: 'none' }}>
+                    Browse Nearest Tutors
+                  </Link>
+                </div>
+              ) : (
+                <div>
+                  {chatRooms.map((room: any) => {
+                    const isSelected = selectedRoomId === room.id;
+                    const unread = Number(room.parentUnreadCount) || 0;
+                    const tutorName = room.tutor?.user?.name || room.tutor?.name || 'Tutor';
+                    return (
+                      <button
+                        key={room.id}
+                        type="button"
+                        onClick={() => setSelectedRoomId(room.id)}
+                        style={{
+                          width: '100%',
+                          textAlign: 'left',
+                          padding: '0.85rem 1rem',
+                          border: 'none',
+                          borderBottom: '1px solid #F1F5F9',
+                          backgroundColor: isSelected ? '#F0FDFA' : '#FFFFFF',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '0.25rem',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', minWidth: 0 }}>
+                            <span style={{ fontWeight: 800, fontSize: '0.9rem', color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tutorName}</span>
+                            {room.approxDistanceKm != null && (
+                              <span style={{ fontSize: '0.68rem', color: '#0F766E', backgroundColor: '#ECFDF5', padding: '1px 6px', borderRadius: '999px', fontWeight: 700, flexShrink: 0 }}>
+                                ~{Number(room.approxDistanceKm).toFixed(1)} km
+                              </span>
+                            )}
+                          </span>
+                          {unread > 0 && (
+                            <span style={{ backgroundColor: '#EF4444', color: '#FFFFFF', fontSize: '0.68rem', fontWeight: 800, padding: '0.1rem 0.45rem', borderRadius: '999px', flexShrink: 0 }}>
+                              {unread}
+                            </span>
+                          )}
+                        </div>
+                        {room.lastMessageText && (
+                          <span style={{ fontSize: '0.78rem', color: '#64748B', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {/maps\.google\.com|google\.com\/maps/i.test(room.lastMessageText)
+                              ? '📍 Shared Location'
+                              : room.lastMessageText}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div style={{ minHeight: '460px' }}>
+              {selectedRoomId ? (
+                <ChatBox
+                  roomId={selectedRoomId}
+                  currentRole="PARENT"
+                  currentUserId={parentSession?.userId}
+                  initialRoom={(() => {
+                    const found = chatRooms.find((r: any) => r.id === selectedRoomId);
+                    if (!found) return null;
+                    return {
+                      id: found.id,
+                      approxDistanceKm: found.approxDistanceKm,
+                      parentLocality: found.parentLocality,
+                      tutor: {
+                        id: found.tutor?.id || '',
+                        name: found.tutor?.user?.name || found.tutor?.name || 'Tutor',
+                        phone: found.tutor?.user?.phone || found.tutor?.phone,
+                        email: found.tutor?.user?.email || found.tutor?.email,
+                      },
+                    } as ChatRoomInfo;
+                  })()}
+                  onMessagesRead={(rid) => {
+                    setChatRooms((prev) =>
+                      prev.map((r) => (r.id === rid ? { ...r, parentUnreadCount: 0 } : r))
+                    );
+                  }}
+                />
+              ) : (
+                <div style={{ backgroundColor: '#FFFFFF', borderRadius: '20px', border: '1.5px dashed #CBD5E1', padding: '3rem 1.5rem', textAlign: 'center', color: '#64748B', fontSize: '0.9rem' }}>
+                  Select a tutor conversation to start messaging.
+                </div>
+              )}
+            </div>
           </div>
         )}
 

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendTelegramTutorAlert } from '@/lib/telegram';
 import bcrypt from 'bcryptjs';
+import { setSessionCookie } from '@/lib/admin-auth';
 
 export async function POST(req: Request) {
   try {
@@ -82,13 +83,20 @@ export async function POST(req: Request) {
       console.error('Failed to send Step-1 tutor Telegram alert:', tgErr);
     }
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       success: true,
       userId: result.user.id,
       name: result.user.name,
       email: result.user.email,
       role: result.user.role,
       message: 'Initial registration successful. Please complete your profile.'
+    });
+
+    return setSessionCookie(res, {
+      userId: result.user.id,
+      email: result.user.email,
+      role: 'TUTOR',
+      name: result.user.name,
     });
 
   } catch (error: any) {

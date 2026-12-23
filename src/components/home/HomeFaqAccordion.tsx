@@ -14,7 +14,7 @@ const FAQS = [
   },
   {
     q: 'What happens if my child is not comfortable or satisfied with the allocated tutor?',
-    a: 'We offer a 100% Free Tutor Replacement Guarantee. If you feel the teaching chemistry or speed does not match your child’s learning style, our dedicated academic counselors will arrange an alternate top-rated educator within 24 hours at zero extra charge.',
+    a: 'We offer a 100% Free Tutor Replacement Guarantee. If you feel the teaching style does not match your child’s needs, browse nearby verified tutors and chat directly with an alternate educator — or call our official support helpline anytime for assistance.',
   },
   {
     q: 'Do you provide tutors for CBSE, ICSE, IB Diploma, and Cambridge IGCSE boards?',
@@ -26,7 +26,7 @@ const FAQS = [
   },
   {
     q: 'Can we visit your physical center in Sector 14 Gurugram or take classes there?',
-    a: 'Yes! TuitionForHome is operated by SSSAM Academy located at M24 Ground Floor, Old DLF Colony, Sector 14, Gurugram. Parents are welcome to visit our center to meet our academic counselors, review tutor profiles in person, or attend sessions in our offline center classrooms.',
+    a: 'Yes! TuitionForHome is operated by SSSAM Academy located at M24 Ground Floor, Old DLF Colony, Sector 14, Gurugram. Parents can chat directly with verified tutors online or visit our center for official support and in-person assistance.',
   },
 ];
 

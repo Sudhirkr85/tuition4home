@@ -43,14 +43,14 @@ export const revalidate = 3600; // 1 hour ISR Edge CDN caching
 export const metadata: Metadata = {
   title: 'TuitionForHome — #1 Verified Home & Online Tutors in Gurgaon | SSSAM Academy',
   description:
-    'Find top-rated, background-checked CBSE, ICSE, IB & Coding home tutors in Gurgaon (DLF Phase 1-5, Golf Course Rd, Sohna Rd, Sector 56). Verified by SSSAM Academy Sector 14 Gurugram. 1-on-1 Trial Class + 100% Replacement Guarantee.',
+    'Find nearest verified CBSE, ICSE, IB & Coding home tutors in Gurgaon (DLF Phase 1-5, Golf Course Rd, Sohna Rd, Sector 56) and chat directly — zero middleman delay. Operated by SSSAM Academy Sector 14 Gurugram.',
   alternates: {
     canonical: '/',
   },
   openGraph: {
     title: 'TuitionForHome — Verified Home & Online Tutors in Gurgaon',
     description:
-      'Book top 1% verified home and online tutors in Gurgaon & Delhi NCR with 1-on-1 trial class. Operated by SSSAM Academy, Sector 14 Gurugram.',
+      'Discover nearest verified home & online tutors in Gurgaon & Delhi NCR and chat directly with teachers. Operated by SSSAM Academy, Sector 14 Gurugram.',
     url: 'https://tuitionforhome.com',
     siteName: 'TuitionForHome',
     locale: 'en_IN',
@@ -369,7 +369,7 @@ export default function HomePage() {
                         Review Verified Teacher Video Profiles
                       </h3>
                       <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.5 }}>
-                        Our academic counselor shares top 2–3 educator profiles with degrees and 60-second video intros right on WhatsApp.
+                        Browse verified tutors sorted nearest to you, check degrees &amp; intro videos, and chat directly to discuss timings and fees.
                       </p>
                     </div>
                   </div>
@@ -391,10 +391,10 @@ export default function HomePage() {
                     </div>
                     <div>
                       <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-main)', margin: '0 0 4px 0' }}>
-                        1-on-1 Trial Class at Home
+                        Coordinate Directly &amp; Start Classes
                       </h3>
                       <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.5 }}>
-                        Confirm your trial session. If satisfied, regular classes begin with weekly attendance tracking and our 100% Free Replacement Guarantee.
+                        Finalize timings, fees, and your first class directly in chat with the tutor — backed by our official SSSAM Academy Support Helpline whenever you need help.
                       </p>
                     </div>
                   </div>
@@ -459,7 +459,7 @@ export default function HomePage() {
 
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
                     <Link
-                      href="/request-tutor"
+                      href="/tutors"
                       className="btn btn-primary btn-lg"
                       style={{
                         backgroundColor: '#0F6E56',
@@ -473,7 +473,7 @@ export default function HomePage() {
                       }}
                     >
                       <Sparkles size={17} color="#FDE047" />
-                      <span>Get a Home Teacher</span>
+                      <span>Find &amp; Chat Tutors</span>
                       <ChevronRight size={17} />
                     </Link>
 
@@ -571,7 +571,7 @@ export default function HomePage() {
                       </div>
 
                       <div>
-                        <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em' }}>COUNSELOR DESK TIMINGS</div>
+                        <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em' }}>SUPPORT HELPLINE TIMINGS</div>
                         <div style={{ color: '#0F172A', fontWeight: 600, marginTop: '2px' }}>{SSSAM_OFFICE_DETAILS.hours}</div>
                       </div>
                     </div>
@@ -644,7 +644,7 @@ export default function HomePage() {
                   </div>
                   <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)' }}>100% Free Replacement Guarantee</h3>
                   <p style={{ fontSize: '0.92rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>
-                    If your child does not connect with the tutor’s style, our counselors assign an alternate top-matched educator within 24 hours at no extra charge.
+                    If your child does not connect with the tutor’s style, browse nearby verified tutors and chat directly with an alternate educator at no extra charge.
                   </p>
                 </div>
 
@@ -664,9 +664,9 @@ export default function HomePage() {
                   <div style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: '#ECFDF5', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#065F46' }}>
                     <Headphones size={24} />
                   </div>
-                  <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)' }}>Dedicated Academic Counselor</h3>
+                  <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)' }}>Official Support Helpline</h3>
                   <p style={{ fontSize: '0.92rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>
-                    Get 1-on-1 human assistance via phone and WhatsApp. We monitor attendance, test score progress, and parent feedback continuously.
+                    Chat directly with verified tutors with zero middleman. Need help anytime? Call our official support helpline for quick human assistance.
                   </p>
                 </div>
               </div>

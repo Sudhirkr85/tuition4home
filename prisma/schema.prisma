@@ -9,7 +9,6 @@ generator client {
 
 enum Role {
   SUPER_ADMIN
-  TELECALLER
   TUTOR
   PARENT
 }
@@ -51,12 +50,13 @@ model User {
   phone         String?
   image         String?        @db.LongText
   role          Role           @default(PARENT)
+  fcmToken      String?        @db.Text // Latest logged-in device FCM Web Push token
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
 
   tutorProfile  TutorProfile?
   parentLeads   Lead[]         @relation("ParentLeads")
-  assignedLeads Lead[]         @relation("CallerAssignedLeads")
+  chatRooms     ChatRoom[]     @relation("ParentChatRooms")
   reviewsGiven  Review[]
 
   @@index([role])
@@ -113,6 +113,7 @@ model TutorProfile {
 
   kycDoc            TutorKYC?
   assignedLeads     Lead[]       @relation("TutorAssignedLeads")
+  chatRooms         ChatRoom[]   @relation("TutorChatRooms")
   reviews           Review[]
 
   @@index([status, isAvailable])
@@ -157,8 +158,6 @@ model Lead {
   board            String         // e.g. "CBSE"
   budgetMonthly    Int?
   status           LeadStatus     @default(NEW_LEAD)
-  assignedCallerId String?
-  assignedCaller   User?          @relation("CallerAssignedLeads", fields: [assignedCallerId], references: [id], onDelete: SetNull)
   assignedTutorId  String?
   assignedTutor    TutorProfile?  @relation("TutorAssignedLeads", fields: [assignedTutorId], references: [id], onDelete: SetNull)
   demoDate         DateTime?
@@ -218,6 +217,46 @@ model LocalitySEO {
   updatedAt     DateTime @updatedAt
 
   @@index([slug])
+}
+
+model ChatRoom {
+  id                  String        @id @default(uuid())
+  parentId            String
+  parent              User          @relation("ParentChatRooms", fields: [parentId], references: [id], onDelete: Cascade)
+  tutorId             String
+  tutor               TutorProfile  @relation("TutorChatRooms", fields: [tutorId], references: [id], onDelete: Cascade)
+  status              String        @default("ACTIVE") // "ACTIVE" | "CLOSED"
+  approxDistanceKm    Float?
+  parentLocality      String?
+  messageCount        Int           @default(0)
+  parentUnreadCount   Int           @default(0)
+  tutorUnreadCount    Int           @default(0)
+  longChatAlertSent   Boolean       @default(false)
+  lastEmailNotifiedAt DateTime?
+  lastMessageText     String?       @db.VarChar(200)
+  lastMessageAt       DateTime      @default(now())
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  messages            ChatMessage[]
+
+  @@unique([parentId, tutorId])
+  @@index([parentId, lastMessageAt])
+  @@index([tutorId, lastMessageAt])
+  @@index([lastMessageAt])
+}
+
+model ChatMessage {
+  id         String   @id @default(uuid())
+  roomId     String
+  room       ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  senderId   String
+  senderRole String   // "PARENT" | "TUTOR" | "SUPER_ADMIN"
+  senderName String
+  content    String   @db.Text
+  createdAt  DateTime @default(now())
+
+  @@index([roomId, createdAt])
 }
 
 model PlatformConfig {

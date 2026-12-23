@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
+import { setSessionCookie } from '@/lib/admin-auth';
 
 export async function POST(req: Request) {
   try {
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
       where: { email: cleanEmail },
     });
 
-    if (!adminUser || (adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'TELECALLER')) {
+    if (!adminUser || adminUser.role !== 'SUPER_ADMIN') {
       return NextResponse.json(
         { success: false, error: 'Invalid admin credentials or unauthorized account' },
         { status: 401 }
@@ -44,7 +45,7 @@ export async function POST(req: Request) {
       );
     }
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       success: true,
       message: 'Admin authentication successful',
       user: {
@@ -53,6 +54,13 @@ export async function POST(req: Request) {
         email: adminUser.email,
         role: adminUser.role,
       },
+    });
+
+    return setSessionCookie(res, {
+      userId: adminUser.id,
+      email: adminUser.email,
+      role: 'SUPER_ADMIN',
+      name: adminUser.name,
     });
   } catch (error: any) {
     console.error('[ADMIN_LOGIN_ERROR]:', error);

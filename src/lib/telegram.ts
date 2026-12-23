@@ -1,6 +1,6 @@
 /**
  * Telegram Notification Service for TuitionForHome
- * Dispatches real-time alerts for New Parent Leads & New Teacher Registrations.
+ * Dispatches real-time alerts for Parent Leads, Teacher Registrations, and Chat Events.
  */
 
 interface SendTelegramMessageOptions {
@@ -9,25 +9,17 @@ interface SendTelegramMessageOptions {
 }
 
 export async function sendTelegramNotification({ text, buttons }: SendTelegramMessageOptions): Promise<boolean> {
-  const rawToken = process.env.TELEGRAM_BOT_TOKEN;
-  const rawChatId = process.env.TELEGRAM_CHAT_ID;
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
 
-  const token = (!rawToken || rawToken === 'mock_telegram_bot_token')
-    ? '8916735678:AAGxKnSDrq8xVkR_WwHW0tXhh9lqqeLi_L8'
-    : rawToken.trim();
-
-  let chatId = (!rawChatId || rawChatId === 'mock_telegram_chat_id')
-    ? '-1003529665644'
-    : rawChatId.trim();
-
-  // Auto-upgrade legacy group ID (-5491916856 or 5491916856) to the new Supergroup ID (-1003529665644)
-  if (chatId === '5491916856' || chatId === '-5491916856' || chatId === '1003529665644') {
-    chatId = '-1003529665644';
+  if (!token || !chatId) {
+    console.warn('[TELEGRAM] Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID; skipping alert.');
+    return false;
   }
 
   try {
     const buildPayload = (targetChatId: string | number) => {
-      const p: any = {
+      const p: Record<string, unknown> = {
         chat_id: targetChatId,
         text,
         parse_mode: 'HTML',
@@ -71,7 +63,7 @@ export async function sendTelegramNotification({ text, buttons }: SendTelegramMe
 }
 
 /**
- * Sends an instant Telegram alert to staff when a new parent lead is submitted.
+ * Sends an instant Telegram alert when a new parent lead is submitted.
  */
 export async function sendTelegramLeadAlert(lead: {
   parentName: string;
@@ -107,7 +99,6 @@ export async function sendTelegramLeadAlert(lead: {
     ],
     [
       { text: '🛡️ Admin Panel', url: 'https://tuitionforhome.com/admin' },
-      { text: '📞 Counselor Portal', url: 'https://tuitionforhome.com/counselor' },
     ],
   ];
 
@@ -115,7 +106,7 @@ export async function sendTelegramLeadAlert(lead: {
 }
 
 /**
- * Sends an instant Telegram alert to staff when a new teacher registers or submits profile for verification.
+ * Sends an instant Telegram alert when a new teacher registers or submits profile for verification.
  */
 export async function sendTelegramTutorAlert(tutor: {
   name: string;
@@ -150,7 +141,74 @@ export async function sendTelegramTutorAlert(tutor: {
     ],
     [
       { text: '🛡️ Admin Panel', url: 'https://tuitionforhome.com/admin' },
-      { text: '📞 Counselor Portal', url: 'https://tuitionforhome.com/counselor' },
+    ],
+  ];
+
+  return sendTelegramNotification({ text, buttons });
+}
+
+/**
+ * Sends a Telegram alert when a parent starts a new direct chat with a tutor.
+ */
+export async function sendTelegramNewChatAlert(chat: {
+  roomId: string;
+  parentName: string;
+  parentPhone?: string | null;
+  tutorName: string;
+  approxDistanceKm?: number | null;
+  parentLocality?: string | null;
+}) {
+  const cleanPhone = chat.parentPhone ? chat.parentPhone.replace(/\D/g, '').slice(-10) : '';
+  const distanceText = typeof chat.approxDistanceKm === 'number'
+    ? `${chat.approxDistanceKm.toFixed(1)} km`
+    : 'Not specified';
+
+  const text = `💬 <b>NEW DIRECT CHAT STARTED</b>\n\n` +
+    `👨‍👩‍👧 <b>Parent:</b> ${chat.parentName}\n` +
+    (cleanPhone ? `📞 <b>Parent Phone:</b> +91 ${cleanPhone}\n` : '') +
+    `👨‍🏫 <b>Tutor:</b> ${chat.tutorName}\n` +
+    `📍 <b>Locality:</b> ${chat.parentLocality || 'Not specified'}\n` +
+    `📏 <b>Approx Distance:</b> ${distanceText}\n` +
+    `🆔 <b>Room ID:</b> <code>${chat.roomId}</code>\n` +
+    `\n⏰ <i>Started at: ${new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })} IST</i>`;
+
+  const buttons: Array<Array<{ text: string; url: string }>> = [
+    [
+      ...(cleanPhone
+        ? [{ text: '💬 WhatsApp Parent', url: `https://wa.me/91${cleanPhone}?text=${encodeURIComponent(`Hello ${chat.parentName}, this is TuitionForHome Support regarding your chat with ${chat.tutorName}.`)}` }]
+        : []),
+      { text: '🛡️ Admin Panel', url: `https://tuitionforhome.com/admin?tab=chats&roomId=${encodeURIComponent(chat.roomId)}` },
+    ],
+  ];
+
+  return sendTelegramNotification({ text, buttons });
+}
+
+/**
+ * Sends a Telegram alert when a parent–tutor chat crosses the long-chat threshold.
+ */
+export async function sendTelegramLongChatAlert(chat: {
+  roomId: string;
+  parentName: string;
+  tutorName: string;
+  messageCount: number;
+  approxDistanceKm?: number | null;
+}) {
+  const distanceText = typeof chat.approxDistanceKm === 'number'
+    ? `${chat.approxDistanceKm.toFixed(1)} km`
+    : 'Not specified';
+
+  const text = `🔥 <b>HIGH-ENGAGEMENT CHAT ALERT</b>\n\n` +
+    `👨‍👩‍👧 <b>Parent:</b> ${chat.parentName}\n` +
+    `👨‍🏫 <b>Tutor:</b> ${chat.tutorName}\n` +
+    `💬 <b>Messages:</b> ${chat.messageCount}\n` +
+    `📏 <b>Approx Distance:</b> ${distanceText}\n` +
+    `🆔 <b>Room ID:</b> <code>${chat.roomId}</code>\n` +
+    `\n⏰ <i>Flagged at: ${new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })} IST</i>`;
+
+  const buttons: Array<Array<{ text: string; url: string }>> = [
+    [
+      { text: '🛡️ Review in Admin Panel', url: `https://tuitionforhome.com/admin?tab=chats&roomId=${encodeURIComponent(chat.roomId)}` },
     ],
   ];
 

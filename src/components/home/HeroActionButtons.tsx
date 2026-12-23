@@ -43,13 +43,12 @@ export function HeroActionButtons() {
             backgroundColor: '#16A34A',
           }} />
         </span>
-        <span>Counselors Active • Avg Matching: 15 Mins</span>
+        <span>Verified Tutors Nearby • Direct Parent ↔ Tutor Chat</span>
       </div>
 
       <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          onClick={() => openBooking()}
+        <Link
+          href="/tutors"
           className="btn btn-primary btn-lg"
           style={{
             flex: '1 1 200px',
@@ -60,11 +59,12 @@ export function HeroActionButtons() {
             boxShadow: '0 8px 24px rgba(15, 110, 86, 0.3)',
             borderRadius: '14px',
             fontWeight: 800,
+            textDecoration: 'none',
           }}
         >
-          <span>Get a Home Teacher</span>
+          <span>Chat with Verified Tutors</span>
           <ChevronRight size={18} />
-        </button>
+        </Link>
 
         <Link
           href="/tutors"
@@ -77,9 +77,10 @@ export function HeroActionButtons() {
             borderRadius: '14px',
             fontWeight: 700,
             color: '#0F172A',
+            textDecoration: 'none',
           }}
         >
-          <span>Find Teachers</span>
+          <span>Browse Nearest</span>
         </Link>
       </div>
 

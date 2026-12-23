@@ -204,7 +204,7 @@ export function generatePSEOPagePayload(slug: string): PSEOPagePayload | null {
   }
 
 /**
- * Computes a realistic counselor matching time window with a meaningful spread.
+ * Computes a realistic direct response time window with a meaningful spread.
  * Ensures the lower bound is always strictly less than the upper bound.
  */
 function calculateMatchingTimeRange(averageTravelMin?: number): string {
@@ -219,7 +219,7 @@ function calculateMatchingTimeRange(averageTravelMin?: number): string {
   const faqs = [
     {
       question: `How quickly can a verified ${subject.name} teacher start in ${locality.name}, ${locality.city}?`,
-      answer: `Following your request, SSSAM Academy academic counselors match a background-checked ${subject.name} educator within ${matchingTimeWindow}. A trial demo class can be scheduled at your residence in ${locality.name} within 24 to 48 hours.`,
+      answer: `You can browse nearby background-checked ${subject.name} educators and start a direct chat right away (most tutors reply within ${matchingTimeWindow}). Classes can begin at your residence in ${locality.name} once you finalize timings together.`,
     },
     {
       question: `Do your tutors follow the exact exam pattern of schools in ${locality.name}?`,

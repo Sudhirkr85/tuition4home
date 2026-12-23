@@ -1402,12 +1402,12 @@ export default function TutorRegisterLoginPage() {
                   </div>
                 </div>
 
-                <h1 style={{ fontSize: '2.25rem', fontWeight: 800, color: '#FFFFFF', lineHeight: 1.25, letterSpacing: '-0.02em', marginBottom: '1rem' }}>
-                  Empowering Gurgaon's Elite Home & Online Tutors.
+                <h1 style={{ fontSize: '2.25rem', fontWeight: 800, color: '#0F172A', lineHeight: 1.25, letterSpacing: '-0.02em', marginBottom: '1rem' }}>
+                  Empowering Gurgaon&apos;s Elite Home &amp; Online Tutors.
                 </h1>
 
-                <p style={{ color: '#94A3B8', fontSize: '0.92rem', lineHeight: 1.5, marginBottom: '1.5rem' }}>
-                  Set your own expected price ranges, teach in Gurgaon's top sectors, and get matched with background-checked student leads.
+                <p style={{ color: '#475569', fontSize: '0.92rem', lineHeight: 1.5, marginBottom: '1.5rem' }}>
+                  Set your own expected price ranges, teach in Gurgaon&apos;s top sectors, and chat directly with nearby parents.
                 </p>
 
                 {/* Premium Trust & Help Center Footer Block */}
@@ -1487,7 +1487,7 @@ export default function TutorRegisterLoginPage() {
                         </div>
                         <div style={{ display: 'flex', gap: '0.4rem' }}>
                           <strong style={{ color: 'var(--brand-teal)' }}>Step 2:</strong>
-                          <span>Our counselor conducts a quick verification screening call.</span>
+                          <span>Our admin team verifies your submitted ID and degree details.</span>
                         </div>
                         <div style={{ display: 'flex', gap: '0.4rem' }}>
                           <strong style={{ color: 'var(--brand-teal)' }}>Step 3:</strong>
@@ -3589,7 +3589,7 @@ export default function TutorRegisterLoginPage() {
                               )}
                             </div>
                             <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>
-                              Set your home address so counselors assign student leads closest to you within your travel radius.
+                              Set your home address so nearby parents can discover you first and chat with you directly within your travel radius.
                             </p>
 
                             <div

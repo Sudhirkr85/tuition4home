@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { verifyAdminOrCounselor } from '@/lib/admin-auth';
+import { verifyAdmin } from '@/lib/admin-auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +31,7 @@ function sanitizePublicConfig(config: any) {
 
 export async function GET(req: Request) {
   try {
-    const authUser = await verifyAdminOrCounselor(req);
+    const authUser = await verifyAdmin(req);
 
     // 1. Fast Read-only query (No write-locks / no upsert on GET)
     let config = await prisma.platformConfig.findUnique({
@@ -83,7 +83,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   // Enforce Admin Authentication before allowing configuration mutation
-  const authUser = await verifyAdminOrCounselor(req);
+  const authUser = await verifyAdmin(req);
   if (!authUser || authUser.role !== 'SUPER_ADMIN') {
     return NextResponse.json(
       { success: false, error: 'Unauthorized: Only Super Admin can modify platform settings.' },

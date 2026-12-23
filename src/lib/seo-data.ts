@@ -172,7 +172,7 @@ export const SUBJECT_SEO_PAGES: SubjectSEO[] = [
     faqs: [
       {
         question: 'Can I request a verified female tutor for my daughter in Gurgaon?',
-        answer: 'Yes, absolutely! Over 45% of our Gurgaon tutor matches are dedicated female educators. We ensure strict background verification and counselor monitoring.',
+        answer: 'Yes, absolutely! Over 45% of our Gurgaon verified tutors are dedicated female educators. You can chat directly with them on TuitionForHome, backed by our ID verification and official Support Helpline.',
       },
       {
         question: 'What subjects do female home tutors cover?',

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Share2, MessageCircle, Check, ExternalLink } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Share2, MessageCircle, MessageSquare, Check, ExternalLink, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 
 interface TutorProfileActionsProps {
@@ -18,7 +19,69 @@ export default function TutorProfileActions({
   subjects,
   highestDegree,
 }: TutorProfileActionsProps) {
+  const router = useRouter();
   const [copied, setCopied] = useState(false);
+  const [startingChat, setStartingChat] = useState(false);
+  const [chatError, setChatError] = useState<string | null>(null);
+
+  const handleChatNow = async () => {
+    if (startingChat) return;
+    setStartingChat(true);
+    setChatError(null);
+    try {
+      let parentLatitude: number | undefined;
+      let parentLongitude: number | undefined;
+      let parentLocality: string | undefined;
+      if (typeof window !== 'undefined') {
+        try {
+          const saved =
+            localStorage.getItem('user_detected_location') ||
+            localStorage.getItem('tfh_parent_location');
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (typeof parsed?.lat === 'number' && typeof parsed?.lng === 'number' && parsed?.source !== 'DEFAULT') {
+              parentLatitude = parsed.lat;
+              parentLongitude = parsed.lng;
+            }
+            if (parsed?.address && parsed?.source !== 'DEFAULT') {
+              parentLocality = parsed.address;
+            }
+          }
+        } catch {}
+      }
+
+      const res = await fetch('/api/chat/rooms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tutorId,
+          ...(parentLatitude !== undefined ? { parentLatitude } : {}),
+          ...(parentLongitude !== undefined ? { parentLongitude } : {}),
+          ...(parentLocality ? { parentLocality } : {}),
+        }),
+      });
+      if (res.status === 401) {
+        const redirectPath = encodeURIComponent(`/tutors/${tutorId}`);
+        router.push(`/parent/login?redirect=${redirectPath}`);
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setChatError(data?.error || 'Could not start chat. Please try again.');
+        return;
+      }
+      const roomId = data?.room?.id || data?.id;
+      if (roomId) {
+        router.push(`/parent/dashboard?tab=chats&roomId=${encodeURIComponent(roomId)}`);
+      } else {
+        router.push('/parent/dashboard?tab=chats');
+      }
+    } catch {
+      setChatError('Network error while starting chat.');
+    } finally {
+      setStartingChat(false);
+    }
+  };
 
   const shareTitle = `${tutorName} - Verified Home Tutor in Gurgaon`;
   const shareText = `Check out ${tutorName}'s profile on TuitionForHome. Specializes in ${subjects.slice(0, 3).join(', ')} (${highestDegree}). Verified by SSSAM Academy.`;
@@ -55,10 +118,41 @@ export default function TutorProfileActions({
   const whatsappUrl = `https://wa.me/919217031899?text=${whatsappMessage}`;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-      {/* WhatsApp Direct Inquiry Button */}
+    <div id="tutor-profile-actions" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+      {/* Primary Direct Chat Button */}
+      <button
+        type="button"
+        onClick={handleChatNow}
+        disabled={startingChat}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '0.55rem',
+          backgroundColor: '#0F766E',
+          color: '#FFFFFF',
+          padding: '0.85rem 1rem',
+          borderRadius: '12px',
+          fontWeight: 800,
+          fontSize: '0.94rem',
+          border: 'none',
+          cursor: startingChat ? 'wait' : 'pointer',
+          boxShadow: '0 2px 10px rgba(15, 118, 110, 0.25)',
+          transition: 'all 0.2s ease',
+        }}
+      >
+        {startingChat ? <Loader2 size={18} className="animate-spin" /> : <MessageSquare size={18} />}
+        <span>{startingChat ? 'Opening Chat...' : `Chat Now with ${tutorName.split(' ')[0]}`}</span>
+      </button>
+      {chatError && (
+        <div style={{ fontSize: '0.78rem', color: '#B91C1C', fontWeight: 600, textAlign: 'center' }}>
+          {chatError}
+        </div>
+      )}
+
+      {/* Official Support Helpline Button */}
       <a
-        href={whatsappUrl}
+        href="tel:+919217031899"
         target="_blank"
         rel="noopener noreferrer"
         style={{
@@ -78,7 +172,7 @@ export default function TutorProfileActions({
         }}
       >
         <MessageCircle size={18} />
-        <span>Chat on WhatsApp for {tutorName.split(' ')[0]}</span>
+        <span>Call Support Helpline</span>
       </a>
 
       {/* Share / Copy Link Button */}

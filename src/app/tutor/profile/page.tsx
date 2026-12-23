@@ -6,6 +6,8 @@ import { signOut, useSession } from 'next-auth/react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import ImageCropperModal from '@/components/ImageCropperModal';
+import ChatBox, { ChatRoomInfo } from '@/components/ChatBox';
+import { PLATFORM_COMMISSION_PERCENT } from '@/lib/constants';
 import { compressDocumentFile, compressAvatarFile } from '@/lib/imageUtils';
 import {
   GURGAON_LOCALITIES,
@@ -54,6 +56,7 @@ import {
   Star,
   Copy,
   Crop,
+  MessageSquare,
 } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 import { reverseGeocodeUnified } from '@/lib/maps';
@@ -79,8 +82,36 @@ export interface ExperienceItem {
 }
 
 export default function TutorProfileDashboard() {
-  const [activeTab, setActiveTab] = useState<'STATUS' | 'SUBJECTS' | 'LOCATIONS' | 'EXPERIENCE' | 'KYC_SECURITY' | 'REVIEWS'>('STATUS');
+  const [activeTab, setActiveTab] = useState<'STATUS' | 'CHATS' | 'SUBJECTS' | 'LOCATIONS' | 'EXPERIENCE' | 'KYC_SECURITY' | 'REVIEWS'>('STATUS');
+  const [chatRooms, setChatRooms] = useState<any[]>([]);
+  const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
+  const [chatsLoading, setChatsLoading] = useState(false);
+
+  const fetchChatRooms = async () => {
+    setChatsLoading(true);
+    try {
+      const res = await fetch('/api/chat/rooms', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      const rooms = Array.isArray(data?.rooms) ? data.rooms : Array.isArray(data) ? data : [];
+      setChatRooms(rooms);
+    } catch {
+      // ignore
+    } finally {
+      setChatsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchChatRooms();
+  }, []);
+
+  const totalUnreadChats = chatRooms.reduce(
+    (sum, r) => sum + (Number(r?.tutorUnreadCount) || 0),
+    0
+  );
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [showMoreTabs, setShowMoreTabs] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   
   // Loading & Session states
@@ -175,7 +206,7 @@ export default function TutorProfileDashboard() {
   const [hourlyRateOnlineMin, setHourlyRateOnlineMin] = useState(400);
   const [hourlyRateOnlineMax, setHourlyRateOnlineMax] = useState(800);
   const [travelRadiusKm, setTravelRadiusKm] = useState(5);
-  const [formattedAddress, setFormattedAddress] = useState('Sector 14, Gurgaon');
+  const [formattedAddress, setFormattedAddress] = useState('');
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
   const [detectingGps, setDetectingGps] = useState(false);
@@ -921,7 +952,7 @@ export default function TutorProfileDashboard() {
                   </span>
                 </div>
                 <p style={{ margin: 0, fontSize: '0.82rem', color: '#E8F8F5', lineHeight: 1.4 }}>
-                  Connect with 500+ top educators in Gurgaon &amp; get direct student tuition leads, urgent demo alerts &amp; assignments.
+                  Connect with 500+ top educators in Gurgaon &amp; get direct parent chat inquiries &amp; tuition updates.
                 </p>
               </div>
             </div>
@@ -1154,61 +1185,105 @@ export default function TutorProfileDashboard() {
                   </div>
                 </div>
 
-                {/* Navigation Tabs List (2-Column Bento Grid on Mobile) */}
+                {/* Navigation Tabs List — Chats FIRST, rest under More toggle */}
                 <nav className="profile-sidebar-nav" style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
                   <button
                     type="button"
-                    onClick={() => { setActiveTab('STATUS'); setErrorMsg(''); setSuccessMsg(''); }}
-                    className={`profile-nav-btn ${activeTab === 'STATUS' ? 'active' : ''}`}
+                    onClick={() => { setActiveTab('CHATS'); setErrorMsg(''); setSuccessMsg(''); fetchChatRooms(); }}
+                    className={`profile-nav-btn ${activeTab === 'CHATS' ? 'active' : ''}`}
+                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}
                   >
-                    <LayoutDashboard size={18} />
-                    <span>Profile Status</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
+                      <MessageSquare size={18} />
+                      <span>Chats ({chatRooms.length})</span>
+                    </span>
+                    {totalUnreadChats > 0 && (
+                      <span
+                        style={{
+                          backgroundColor: '#EF4444',
+                          color: '#FFFFFF',
+                          fontSize: '0.68rem',
+                          fontWeight: 800,
+                          padding: '0.1rem 0.45rem',
+                          borderRadius: '999px',
+                          lineHeight: 1.3,
+                        }}
+                      >
+                        {totalUnreadChats}
+                      </span>
+                    )}
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => { setActiveTab('SUBJECTS'); setErrorMsg(''); setSuccessMsg(''); }}
-                    className={`profile-nav-btn ${activeTab === 'SUBJECTS' ? 'active' : ''}`}
+                    onClick={() => setShowMoreTabs((prev) => !prev)}
+                    className="profile-nav-btn"
+                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}
                   >
-                    <BookOpen size={18} />
-                    <span>Subjects &amp; Rates</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
+                      <LayoutDashboard size={18} />
+                      <span>More</span>
+                    </span>
+                    <span style={{ fontSize: '0.78rem', opacity: 0.7 }}>{showMoreTabs ? '▴' : '▾'}</span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => { setActiveTab('LOCATIONS'); setErrorMsg(''); setSuccessMsg(''); }}
-                    className={`profile-nav-btn ${activeTab === 'LOCATIONS' ? 'active' : ''}`}
-                  >
-                    <MapPin size={18} />
-                    <span>Locations &amp; Radius</span>
-                  </button>
+                  {showMoreTabs && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => { setActiveTab('STATUS'); setErrorMsg(''); setSuccessMsg(''); }}
+                        className={`profile-nav-btn ${activeTab === 'STATUS' ? 'active' : ''}`}
+                      >
+                        <LayoutDashboard size={18} />
+                        <span>Profile Status</span>
+                      </button>
 
-                  <button
-                    type="button"
-                    onClick={() => { setActiveTab('EXPERIENCE'); setErrorMsg(''); setSuccessMsg(''); }}
-                    className={`profile-nav-btn ${activeTab === 'EXPERIENCE' ? 'active' : ''}`}
-                  >
-                    <GraduationCap size={18} />
-                    <span>Qualifications &amp; Bio</span>
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() => { setActiveTab('SUBJECTS'); setErrorMsg(''); setSuccessMsg(''); }}
+                        className={`profile-nav-btn ${activeTab === 'SUBJECTS' ? 'active' : ''}`}
+                      >
+                        <BookOpen size={18} />
+                        <span>Subjects &amp; Rates</span>
+                      </button>
 
-                  <button
-                    type="button"
-                    onClick={() => { setActiveTab('KYC_SECURITY'); setErrorMsg(''); setSuccessMsg(''); }}
-                    className={`profile-nav-btn ${activeTab === 'KYC_SECURITY' ? 'active' : ''}`}
-                  >
-                    <ShieldCheck size={18} />
-                    <span>KYC &amp; Security</span>
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() => { setActiveTab('LOCATIONS'); setErrorMsg(''); setSuccessMsg(''); }}
+                        className={`profile-nav-btn ${activeTab === 'LOCATIONS' ? 'active' : ''}`}
+                      >
+                        <MapPin size={18} />
+                        <span>Locations &amp; Radius</span>
+                      </button>
 
-                  <button
-                    type="button"
-                    onClick={() => { setActiveTab('REVIEWS'); setErrorMsg(''); setSuccessMsg(''); }}
-                    className={`profile-nav-btn ${activeTab === 'REVIEWS' ? 'active' : ''}`}
-                  >
-                    <Star size={18} />
-                    <span>Reviews &amp; QR</span>
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() => { setActiveTab('EXPERIENCE'); setErrorMsg(''); setSuccessMsg(''); }}
+                        className={`profile-nav-btn ${activeTab === 'EXPERIENCE' ? 'active' : ''}`}
+                      >
+                        <GraduationCap size={18} />
+                        <span>Qualifications &amp; Bio</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => { setActiveTab('KYC_SECURITY'); setErrorMsg(''); setSuccessMsg(''); }}
+                        className={`profile-nav-btn ${activeTab === 'KYC_SECURITY' ? 'active' : ''}`}
+                      >
+                        <ShieldCheck size={18} />
+                        <span>KYC &amp; Security</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => { setActiveTab('REVIEWS'); setErrorMsg(''); setSuccessMsg(''); }}
+                        className={`profile-nav-btn ${activeTab === 'REVIEWS' ? 'active' : ''}`}
+                      >
+                        <Star size={18} />
+                        <span>Reviews &amp; QR</span>
+                      </button>
+                    </>
+                  )}
                 </nav>
 
                 {/* Profile Completeness Meter */}
@@ -1338,7 +1413,61 @@ export default function TutorProfileDashboard() {
 
             {/* 2. RIGHT CONTENT PANEL */}
             <div className="profile-content-card">
-              
+              {/* Platform Terms Top Banner */}
+              <div
+                style={{
+                  backgroundColor: '#FFFBEB',
+                  border: '1.5px solid #FCD34D',
+                  color: '#92400E',
+                  padding: '0.85rem 1.15rem',
+                  borderRadius: '14px',
+                  marginBottom: '1rem',
+                  fontSize: '0.86rem',
+                  fontWeight: 700,
+                  lineHeight: 1.5,
+                }}
+              >
+                📢 Platform Terms: First tuition confirm hone par sirf {PLATFORM_COMMISSION_PERCENT}% of 1st month&apos;s fee (one-time) service fee applicable hai. Iske baad har mahine 100% fees aapki.
+              </div>
+
+              {/* Missing Location Warning Banner */}
+              {(latitude === null || longitude === null) && (
+                <div
+                  style={{
+                    backgroundColor: '#FEF2F2',
+                    border: '1.5px solid #FCA5A5',
+                    color: '#991B1B',
+                    padding: '0.8rem 1.15rem',
+                    borderRadius: '14px',
+                    marginBottom: '1rem',
+                    fontSize: '0.84rem',
+                    fontWeight: 600,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '0.75rem',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <span>📍 Please update your exact location so nearby parents can find you first.</span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('LOCATIONS')}
+                    className="btn btn-secondary btn-sm"
+                    style={{
+                      backgroundColor: '#FFFFFF',
+                      borderColor: '#FCA5A5',
+                      color: '#991B1B',
+                      fontWeight: 800,
+                      fontSize: '0.76rem',
+                      padding: '0.3rem 0.7rem',
+                    }}
+                  >
+                    Update Location
+                  </button>
+                </div>
+              )}
+
               {/* Error and Success notifications */}
               {errorMsg && (
                 <div style={{ backgroundColor: '#FEF2F2', border: '1px solid #FCA5A5', color: '#B91C1C', padding: '0.85rem 1.25rem', borderRadius: '12px', marginBottom: '1.5rem', fontSize: '0.85rem', fontWeight: 600 }}>
@@ -1468,11 +1597,11 @@ export default function TutorProfileDashboard() {
                         {profileStatus === 'ACTIVE_VERIFIED' ? '✓' : '2'}
                       </div>
                       <div>
-                        <strong style={{ display: 'block', fontSize: '0.9rem', color: 'var(--text-main)' }}>Step 2: Counselor Screening & Auditing</strong>
+                        <strong style={{ display: 'block', fontSize: '0.9rem', color: 'var(--text-main)' }}>Step 2: Profile Screening &amp; Auditing</strong>
                         {profileStatus === 'ACTIVE_VERIFIED' ? (
-                          <span style={{ fontSize: '0.75rem', color: 'var(--brand-teal)', fontWeight: 700 }}>COMPLETED (Verification cleared by SSSAM counselor)</span>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--brand-teal)', fontWeight: 700 }}>COMPLETED (Verification cleared by SSSAM Academy)</span>
                         ) : (
-                          <span style={{ fontSize: '0.75rem', color: '#D97706', fontWeight: 700 }}>IN PROGRESS (Our counselor will call you within 24 hours to schedule video call screening)</span>
+                          <span style={{ fontSize: '0.75rem', color: '#D97706', fontWeight: 700 }}>IN PROGRESS (Our verification team will review your profile within 24 hours)</span>
                         )}
                       </div>
                     </div>
@@ -2383,13 +2512,24 @@ export default function TutorProfileDashboard() {
                               setDetectingGps(true);
                               setErrorMsg('');
                               navigator.geolocation.getCurrentPosition(
-                                (pos) => {
+                                async (pos) => {
                                   const lat = pos.coords.latitude;
                                   const lng = pos.coords.longitude;
                                   setLatitude(lat);
                                   setLongitude(lng);
-                                  setFormattedAddress(`Sector 14, Gurgaon (GPS: ${lat.toFixed(4)}° N, ${lng.toFixed(4)}° E)`);
-                                  setDetectingGps(false);
+                                  const fallbackCoords = `Lat ${lat.toFixed(4)}, Lng ${lng.toFixed(4)}`;
+                                  try {
+                                    const resolvedAddress = await reverseGeocodeUnified(lat, lng);
+                                    if (resolvedAddress && resolvedAddress !== 'Gurugram, Haryana') {
+                                      setFormattedAddress(resolvedAddress);
+                                    } else {
+                                      setFormattedAddress(fallbackCoords);
+                                    }
+                                  } catch {
+                                    setFormattedAddress(fallbackCoords);
+                                  } finally {
+                                    setDetectingGps(false);
+                                  }
                                   setSuccessMsg('🎯 Exact GPS location detected & updated!');
                                 },
                                 () => {
@@ -2412,7 +2552,7 @@ export default function TutorProfileDashboard() {
                         <div style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                           <span style={{ color: 'var(--text-muted)' }}>Current Base:</span>
                           <span style={{ backgroundColor: '#FFFFFF', padding: '0.2rem 0.65rem', borderRadius: '8px', border: '1px solid var(--border-hairline)', color: '#0F172A', fontWeight: 800 }}>
-                            📍 {formattedAddress || 'Sector 14, Gurgaon'}
+                            📍 {formattedAddress || (latitude !== null && longitude !== null ? `Lat ${latitude.toFixed(4)}, Lng ${longitude.toFixed(4)}` : 'Location not set')}
                           </span>
                           <span style={{ color: 'var(--text-muted)' }}>• Travel Radius:</span>
                           <span style={{ backgroundColor: 'var(--brand-teal-light)', color: 'var(--brand-teal)', padding: '0.2rem 0.65rem', borderRadius: '8px', fontWeight: 800 }}>
@@ -2433,7 +2573,7 @@ export default function TutorProfileDashboard() {
                       )}
 
                       <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', display: 'block', marginTop: '0.5rem' }}>
-                        🎯 You will receive automated match alerts for home tuition inquiries within <strong>{travelRadiusKm} KM</strong> of <strong>{formattedAddress || 'Sector 14, Gurgaon'}</strong>.
+                        🎯 You will appear first to parents searching within <strong>{travelRadiusKm} KM</strong> of <strong>{formattedAddress || 'your saved location'}</strong>.
                       </span>
                     </div>
                   </div>
@@ -3084,7 +3224,7 @@ export default function TutorProfileDashboard() {
                       />
                     </div>
                     <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', display: 'block', marginTop: '0.35rem' }}>
-                      Our academic counselors and parents use this number for tuition assignments and demo scheduling.
+                      Parents and our official support team use this number for tuition coordination and verification.
                     </span>
                   </div>
 
@@ -3165,7 +3305,7 @@ export default function TutorProfileDashboard() {
                         <span style={{ fontSize: '0.78rem', color: profileStatus === 'SUSPENDED' || profileStatus === 'DEACTIVATED' || profileStatus === 'REJECTED' ? '#991B1B' : isAvailable ? '#047857' : '#B45309' }}>
                           {profileStatus === 'SUSPENDED' || profileStatus === 'DEACTIVATED' || profileStatus === 'REJECTED'
                             ? 'Your profile was administratively deactivated by Admin. Contact Admin (support@sssamacademy.com / +91-9876543210) to reactivate.'
-                            : isAvailable ? 'Parents & counselors can match and assign home / online tuition inquiries to you.' : 'You have voluntarily paused accepting new tuition leads.'}
+                            : isAvailable ? 'Nearby parents can discover your profile and start a direct chat with you.' : 'You have voluntarily paused accepting new tuition inquiries.'}
                         </span>
                       </div>
 
@@ -3528,6 +3668,117 @@ export default function TutorProfileDashboard() {
               )}
 
               {/* REVIEWS & QR CODE SHARE TAB */}
+              {/* TAB: CHATS (DIRECT PARENT CHAT) */}
+              {activeTab === 'CHATS' && (
+                <div>
+                  <h2 style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-main)', marginBottom: '0.35rem' }}>Parent Chats</h2>
+                  <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1.25rem' }}>
+                    Reply directly to nearby parents looking for a tutor.
+                  </p>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem', alignItems: 'start' }}>
+                    <div style={{ backgroundColor: '#FFFFFF', borderRadius: '16px', border: '1px solid #E2E8F0', overflow: 'hidden' }}>
+                      <div style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #E2E8F0', fontWeight: 800, fontSize: '0.9rem', color: '#0F172A' }}>
+                        Active Conversations ({chatRooms.length})
+                      </div>
+                      {chatsLoading && chatRooms.length === 0 ? (
+                        <div style={{ padding: '2rem', textAlign: 'center', color: '#64748B', fontSize: '0.85rem' }}>
+                          Loading chats...
+                        </div>
+                      ) : chatRooms.length === 0 ? (
+                        <div style={{ padding: '2rem 1rem', textAlign: 'center', color: '#64748B', fontSize: '0.85rem' }}>
+                          No parent messages yet. Keep your profile and exact location updated so nearby parents can reach you first.
+                        </div>
+                      ) : (
+                        <div>
+                          {chatRooms.map((room: any) => {
+                            const isSelected = selectedRoomId === room.id;
+                            const unread = Number(room.tutorUnreadCount) || 0;
+                            const parentDisplayName = room.parent?.name || 'Parent';
+                            return (
+                              <button
+                                key={room.id}
+                                type="button"
+                                onClick={() => setSelectedRoomId(room.id)}
+                                style={{
+                                  width: '100%',
+                                  textAlign: 'left',
+                                  padding: '0.85rem 1rem',
+                                  border: 'none',
+                                  borderBottom: '1px solid #F1F5F9',
+                                  backgroundColor: isSelected ? '#F0FDFA' : '#FFFFFF',
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  gap: '0.22rem',
+                                }}
+                              >
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', minWidth: 0 }}>
+                                    <span style={{ fontWeight: 800, fontSize: '0.9rem', color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{parentDisplayName}</span>
+                                    {room.approxDistanceKm != null && (
+                                      <span style={{ fontSize: '0.68rem', color: '#0F766E', backgroundColor: '#ECFDF5', padding: '1px 6px', borderRadius: '999px', fontWeight: 700, flexShrink: 0 }}>
+                                        ~{Number(room.approxDistanceKm).toFixed(1)} km
+                                      </span>
+                                    )}
+                                  </span>
+                                  {unread > 0 && (
+                                    <span style={{ backgroundColor: '#EF4444', color: '#FFFFFF', fontSize: '0.68rem', fontWeight: 800, padding: '0.1rem 0.45rem', borderRadius: '999px', flexShrink: 0 }}>
+                                      {unread}
+                                    </span>
+                                  )}
+                                </div>
+                                {room.lastMessageText && (
+                                  <span style={{ fontSize: '0.77rem', color: '#64748B', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                    {/maps\.google\.com|google\.com\/maps/i.test(room.lastMessageText)
+                                      ? '📍 Shared Location'
+                                      : room.lastMessageText}
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    <div style={{ minHeight: '440px' }}>
+                      {selectedRoomId ? (
+                        <ChatBox
+                          roomId={selectedRoomId}
+                          currentRole="TUTOR"
+                          currentUserId={userId}
+                          initialRoom={(() => {
+                            const found = chatRooms.find((r: any) => r.id === selectedRoomId);
+                            if (!found) return null;
+                            return {
+                              id: found.id,
+                              approxDistanceKm: found.approxDistanceKm,
+                              parentLocality: found.parentLocality,
+                              parent: {
+                                id: found.parent?.id || '',
+                                name: found.parent?.name || 'Parent',
+                                phone: found.parent?.phone,
+                                email: found.parent?.email,
+                              },
+                            } as ChatRoomInfo;
+                          })()}
+                          onMessagesRead={(rid) => {
+                            setChatRooms((prev) =>
+                              prev.map((r) => (r.id === rid ? { ...r, tutorUnreadCount: 0 } : r))
+                            );
+                          }}
+                        />
+                      ) : (
+                        <div style={{ backgroundColor: '#FFFFFF', borderRadius: '16px', border: '1.5px dashed #CBD5E1', padding: '3rem 1.5rem', textAlign: 'center', color: '#64748B', fontSize: '0.88rem' }}>
+                          Select a conversation to view and reply to messages.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {activeTab === 'REVIEWS' && (
                 <div className="profile-tab-pane">
                   <div className="profile-section-card">
@@ -3940,7 +4191,7 @@ export default function TutorProfileDashboard() {
                   
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                     <strong style={{ fontSize: '0.88rem', color: 'var(--text-main)' }}>
-                      📍 Base: {(formattedAddress || 'Sector 14, Gurgaon').replace(/\s*\(GPS:.*?\)/i, '')}
+                      📍 Base: {(formattedAddress || 'Location not set').replace(/\s*\(GPS:.*?\)/i, '')}
                     </strong>
                     
                     {serviceAreas && serviceAreas.length > 0 ? (

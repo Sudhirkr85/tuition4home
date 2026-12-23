@@ -580,7 +580,7 @@ export default function ProgrammaticCoursePage({
                 </div>
 
                 <Link
-                  href={`/request-tutor?subject=${encodeURIComponent(topic.label)}&locality=${encodeURIComponent(location.label)}`}
+                  href={`/tutors?subject=${encodeURIComponent(topic.label)}&locality=${encodeURIComponent(location.label)}`}
                   style={{
                     display: 'block',
                     textAlign: 'center',
@@ -594,7 +594,7 @@ export default function ProgrammaticCoursePage({
                   }}
                   className="hover:bg-slate-100"
                 >
-                  Choose Foundation Plan
+                  Find &amp; Chat Tutors
                 </Link>
               </div>
 
@@ -633,7 +633,7 @@ export default function ProgrammaticCoursePage({
                 </div>
 
                 <Link
-                  href={`/request-tutor?subject=${encodeURIComponent(topic.label)}&locality=${encodeURIComponent(location.label)}`}
+                  href={`/tutors?subject=${encodeURIComponent(topic.label)}&locality=${encodeURIComponent(location.label)}`}
                   style={{
                     display: 'block',
                     textAlign: 'center',
@@ -646,7 +646,7 @@ export default function ProgrammaticCoursePage({
                   }}
                   className="hover:bg-blue-700"
                 >
-                  Book Free Trial for Exam Prep
+                  Chat with Exam Prep Tutors
                 </Link>
               </div>
 
@@ -680,7 +680,7 @@ export default function ProgrammaticCoursePage({
                 </div>
 
                 <Link
-                  href={`/request-tutor?subject=${encodeURIComponent(topic.label)}&locality=${encodeURIComponent(location.label)}`}
+                  href={`/tutors?subject=${encodeURIComponent(topic.label)}&locality=${encodeURIComponent(location.label)}`}
                   style={{
                     display: 'block',
                     textAlign: 'center',
@@ -694,7 +694,7 @@ export default function ProgrammaticCoursePage({
                   }}
                   className="hover:bg-slate-100"
                 >
-                  Consult Senior Counselor
+                  Chat with Senior Tutors
                 </Link>
               </div>
             </div>
@@ -749,10 +749,10 @@ export default function ProgrammaticCoursePage({
               <div style={{ backgroundColor: '#FFFFFF', padding: '2rem', borderRadius: '20px', border: '1px solid #E2E8F0' }}>
                 <Users size={36} color="#2563EB" style={{ marginBottom: '1rem' }} />
                 <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#0F172A', marginBottom: '0.5rem' }}>
-                  4. Free Trial & Ongoing Support
+                  4. Direct Chat &amp; Support Helpline
                 </h3>
                 <p style={{ color: '#475569', fontSize: '0.92rem', lineHeight: 1.6 }}>
-                  Parents get a risk-free 1-on-1 trial class plus continuous progress tracking from dedicated counselors.
+                  Parents can chat directly with verified tutors near them, backed by our official Support Helpline.
                 </p>
               </div>
             </div>
@@ -925,7 +925,7 @@ export default function ProgrammaticCoursePage({
             </p>
             <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
               <Link
-                href={`/request-tutor?subject=${encodeURIComponent(topic.label)}&locality=${encodeURIComponent(location.label)}`}
+                href={`/tutors?subject=${encodeURIComponent(topic.label)}&locality=${encodeURIComponent(location.label)}`}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -940,7 +940,7 @@ export default function ProgrammaticCoursePage({
                 }}
                 className="hover:bg-blue-700"
               >
-                Book 1-on-1 Free Trial Class <ArrowRight size={18} />
+                Chat with Verified Tutors <ArrowRight size={18} />
               </Link>
               <a
                 href="tel:+919217031899"
