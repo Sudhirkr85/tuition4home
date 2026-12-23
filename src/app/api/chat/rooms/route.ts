@@ -91,8 +91,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
     if (user.role !== 'PARENT') {
+      const roleLabel = user.role === 'SUPER_ADMIN' ? 'Admin' : 'Tutor';
       return NextResponse.json(
-        { success: false, error: 'Only parents can start a new chat with a tutor.' },
+        {
+          success: false,
+          currentRole: user.role,
+          error: `You are currently signed in as ${roleLabel}. Please switch to a Parent account to start a new chat.`,
+        },
         { status: 403 }
       );
     }

@@ -242,6 +242,9 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
     setMobileMenuOpen(false);
 
     try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {}
+    try {
       await signOut({ redirect: false });
     } catch {}
 

@@ -296,6 +296,9 @@ export default function ParentDashboardPage() {
       window.dispatchEvent(new Event('storage'));
     } catch {}
     try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {}
+    try {
       await signOut({ redirect: false });
     } catch {}
     router.push('/parent/login');

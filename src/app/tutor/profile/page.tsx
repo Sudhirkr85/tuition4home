@@ -135,6 +135,9 @@ export default function TutorProfileDashboard() {
       window.dispatchEvent(new Event('storage'));
     } catch {}
     try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {}
+    try {
       await signOut({ redirect: false });
     } catch {}
     window.location.href = '/tutor/register';

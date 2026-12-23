@@ -23,11 +23,28 @@ export default function TutorProfileActions({
   const [copied, setCopied] = useState(false);
   const [startingChat, setStartingChat] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
+  const [roleBlocked, setRoleBlocked] = useState(false);
+
+  const handleSwitchToParent = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {}
+    try {
+      localStorage.removeItem('tutor_session');
+      localStorage.removeItem('tutor_session_raw');
+      localStorage.removeItem('parent_session');
+      localStorage.removeItem('parent_session_raw');
+      window.dispatchEvent(new Event('storage'));
+    } catch {}
+    const redirectPath = encodeURIComponent(`/tutors/${tutorId}`);
+    router.push(`/parent/login?redirect=${redirectPath}`);
+  };
 
   const handleChatNow = async () => {
     if (startingChat) return;
     setStartingChat(true);
     setChatError(null);
+    setRoleBlocked(false);
     try {
       let parentLatitude: number | undefined;
       let parentLongitude: number | undefined;
@@ -67,6 +84,9 @@ export default function TutorProfileActions({
       }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (res.status === 403) {
+          setRoleBlocked(true);
+        }
         setChatError(data?.error || 'Could not start chat. Please try again.');
         return;
       }
@@ -145,8 +165,41 @@ export default function TutorProfileActions({
         <span>{startingChat ? 'Opening Chat...' : `Chat Now with ${tutorName.split(' ')[0]}`}</span>
       </button>
       {chatError && (
-        <div style={{ fontSize: '0.78rem', color: '#B91C1C', fontWeight: 600, textAlign: 'center' }}>
-          {chatError}
+        <div
+          style={{
+            fontSize: '0.78rem',
+            color: '#B91C1C',
+            fontWeight: 600,
+            textAlign: 'center',
+            backgroundColor: '#FEF2F2',
+            border: '1px solid #FECACA',
+            borderRadius: '10px',
+            padding: '0.55rem 0.7rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.4rem',
+          }}
+        >
+          <span>{chatError}</span>
+          {roleBlocked && (
+            <button
+              type="button"
+              onClick={handleSwitchToParent}
+              style={{
+                background: '#FFFFFF',
+                border: '1px solid #FCA5A5',
+                color: '#991B1B',
+                borderRadius: '8px',
+                padding: '0.35rem 0.65rem',
+                fontSize: '0.76rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+                alignSelf: 'center',
+              }}
+            >
+              Switch to Parent Account →
+            </button>
+          )}
         </div>
       )}
 
