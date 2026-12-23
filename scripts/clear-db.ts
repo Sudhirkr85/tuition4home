@@ -6,12 +6,6 @@ async function main() {
   console.log('🧹 Starting database cleanup for fresh production launch...');
 
   // Delete all relational and test data in order
-  const delActivities = await prisma.leadActivity.deleteMany({});
-  console.log(`Deleted ${delActivities.count} lead activities.`);
-
-  const delLeads = await prisma.lead.deleteMany({});
-  console.log(`Deleted ${delLeads.count} leads.`);
-
   const delReviews = await prisma.review.deleteMany({});
   console.log(`Deleted ${delReviews.count} reviews.`);
 

@@ -48,29 +48,7 @@ export async function GET(req: Request) {
       return NextResponse.json({ success: false, error: 'Parent account not found.' }, { status: 404 });
     }
 
-    // 1. Fetch Demo Bookings / Leads submitted by this parent
-    const leads = await prisma.lead.findMany({
-      where: { parentId: user.id },
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        status: true,
-        preferredMode: true,
-        locality: true,
-        gradeClass: true,
-        subjectsNeeded: true,
-        createdAt: true,
-        assignedTutor: {
-          select: {
-            highestDegree: true,
-            rating: true,
-            user: { select: { name: true } }
-          }
-        }
-      }
-    });
-
-    // 2. Fetch Reviews submitted by this parent
+    // Fetch Reviews submitted by this parent
     const reviews = await prisma.review.findMany({
       where: { reviewerId: user.id },
       orderBy: { createdAt: 'desc' },
@@ -95,20 +73,7 @@ export async function GET(req: Request) {
     return NextResponse.json({
       success: true,
       parent: user,
-      leads: leads.map(l => ({
-        id: l.id,
-        status: l.status,
-        preferredMode: l.preferredMode,
-        locality: l.locality,
-        gradeClass: l.gradeClass,
-        subjectsNeeded: l.subjectsNeeded,
-        createdAt: l.createdAt,
-        matchedTutor: l.assignedTutor ? {
-          name: l.assignedTutor.user.name,
-          highestDegree: l.assignedTutor.highestDegree,
-          rating: l.assignedTutor.rating
-        } : null
-      })),
+      leads: [],
       reviews: reviews.map(r => ({
         id: r.id,
         tutorId: r.tutorId,

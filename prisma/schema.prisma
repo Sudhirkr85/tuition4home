@@ -28,19 +28,6 @@ enum TutorStatus {
   REJECTED
 }
 
-enum LeadStatus {
-  NEW_LEAD
-  CONTACTED
-  INTERESTED
-  CALL_SCHEDULED
-  TUTOR_MATCHED
-  DEMO_SCHEDULED
-  DEMO_COMPLETED
-  TUITION_CONFIRMED
-  COMMISSION_RECEIVED
-  LOST
-}
-
 model User {
   id            String         @id @default(uuid())
   name          String
@@ -55,7 +42,6 @@ model User {
   updatedAt     DateTime       @updatedAt
 
   tutorProfile  TutorProfile?
-  parentLeads   Lead[]         @relation("ParentLeads")
   chatRooms     ChatRoom[]     @relation("ParentChatRooms")
   reviewsGiven  Review[]
 
@@ -112,7 +98,6 @@ model TutorProfile {
   updatedAt         DateTime     @updatedAt
 
   kycDoc            TutorKYC?
-  assignedLeads     Lead[]       @relation("TutorAssignedLeads")
   chatRooms         ChatRoom[]   @relation("TutorChatRooms")
   reviews           Review[]
 
@@ -138,52 +123,6 @@ model TutorKYC {
   degreeRejectionNote String?   @db.Text
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
-}
-
-model Lead {
-  id               String         @id @default(uuid())
-  parentId         String?
-  parentUser       User?          @relation("ParentLeads", fields: [parentId], references: [id], onDelete: SetNull)
-  studentName      String?
-  parentName       String
-  parentPhone      String
-  parentEmail      String?
-  preferredMode    TeachingMode   @default(OFFLINE_HOME)
-  locality         String         // e.g. "DLF Phase 4, Gurgaon"
-  formattedAddress String?        @db.Text // Exact Google Maps Address
-  latitude         Float?
-  longitude        Float?
-  gradeClass       String         // e.g. "Class 10"
-  subjectsNeeded   String         @db.Text // JSON string: ["Mathematics"]
-  board            String         // e.g. "CBSE"
-  budgetMonthly    Int?
-  status           LeadStatus     @default(NEW_LEAD)
-  assignedTutorId  String?
-  assignedTutor    TutorProfile?  @relation("TutorAssignedLeads", fields: [assignedTutorId], references: [id], onDelete: SetNull)
-  demoDate         DateTime?
-  commissionAmount Int?
-  isCommissionPaid Boolean        @default(false)
-  notes            String?        @db.Text
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
-
-  activities       LeadActivity[]
-
-  @@index([status])
-  @@index([locality])
-  @@index([preferredMode])
-}
-
-model LeadActivity {
-  id          String   @id @default(uuid())
-  leadId      String
-  lead        Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  actionType  String   // "STATUS_CHANGE" | "CALL_MADE" | "WHATSAPP_SENT" | "DEMO_FIXED" | "NOTE_ADDED"
-  description String   @db.Text
-  performedBy String   // Caller/Admin Name
-  createdAt   DateTime @default(now())
-
-  @@index([leadId])
 }
 
 model Review {
