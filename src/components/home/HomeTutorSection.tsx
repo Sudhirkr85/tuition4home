@@ -6,6 +6,7 @@ import { Award, ChevronRight, ShieldCheck, Star, Clock, GraduationCap, Briefcase
 import TutorAvatar from '@/components/TutorAvatar';
 import { MockTutor } from '@/lib/data';
 import { calculateHaversineKm, getDistanceInfo, getTeacherCoordinates, POPULAR_GURGAON_SECTORS } from '@/lib/geo';
+import { reverseGeocodeUnified } from '@/lib/maps';
 import { hasValidIntroVideo } from '@/lib/video';
 import { useHomeContext } from './HomeContext';
 
@@ -31,6 +32,46 @@ export function HomeTutorSection() {
   const [selectedShowcaseGender, setSelectedShowcaseGender] = useState<'ALL' | 'FEMALE' | 'MALE'>('ALL');
 
   const [detectedUserCoords, setDetectedUserCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [detectedLocationLabel, setDetectedLocationLabel] = useState<string>('');
+  const [detectingLocation, setDetectingLocation] = useState(false);
+  const [locationHint, setLocationHint] = useState<string>('');
+
+  const handleDetectLocation = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setLocationHint('Location detection is not supported in this browser. Please select a sector.');
+      return;
+    }
+    setDetectingLocation(true);
+    setLocationHint('');
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        let label = 'Your Location';
+        try {
+          const geo = await reverseGeocodeUnified(lat, lng);
+          if (typeof geo === 'string' && geo.trim()) {
+            label = geo.split(',').slice(0, 2).join(', ').trim();
+          }
+        } catch {}
+        setDetectedUserCoords({ lat, lng });
+        setDetectedLocationLabel(label);
+        setSelectedShowcaseSector('All Sectors');
+        try {
+          localStorage.setItem(
+            'user_detected_location',
+            JSON.stringify({ lat, lng, address: label, source: 'GPS' })
+          );
+        } catch {}
+        setDetectingLocation(false);
+      },
+      () => {
+        setLocationHint('Location access is turned off. Enable location and tap Detect again, or select a sector.');
+        setDetectingLocation(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -40,8 +81,15 @@ export function HomeTutorSection() {
           localStorage.getItem('tfh_parent_location');
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (typeof parsed?.lat === 'number' && typeof parsed?.lng === 'number') {
+          if (
+            typeof parsed?.lat === 'number' &&
+            typeof parsed?.lng === 'number' &&
+            parsed?.source !== 'DEFAULT'
+          ) {
             setDetectedUserCoords({ lat: parsed.lat, lng: parsed.lng });
+            setDetectedLocationLabel(
+              parsed.address ? String(parsed.address).split(',').slice(0, 2).join(', ') : 'Your Location'
+            );
           }
         }
       } catch {}
@@ -187,11 +235,54 @@ export function HomeTutorSection() {
           display: 'flex',
           gap: '0.5rem',
           overflowX: 'auto',
-          padding: '0.2rem 0.25rem 0.75rem 0.25rem',
-          marginBottom: '1.75rem',
+          padding: '0.2rem 0.25rem 0.5rem 0.25rem',
+          marginBottom: locationHint ? '0.45rem' : '1.75rem',
           scrollbarWidth: 'none',
           WebkitOverflowScrolling: 'touch',
         }}>
+          {/* First Pill: Detected Location OR Enable Location & Detect */}
+          {detectedUserCoords ? (
+            <button
+              type="button"
+              onClick={() => setSelectedShowcaseSector('All Sectors')}
+              style={{
+                padding: '0.45rem 0.95rem',
+                borderRadius: '999px',
+                fontSize: '0.82rem',
+                fontWeight: 800,
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+                border: selectedShowcaseSector === 'All Sectors' ? '1.5px solid #0F6E56' : '1px solid #A7F3D0',
+                backgroundColor: selectedShowcaseSector === 'All Sectors' ? '#0F6E56' : '#ECFDF5',
+                color: selectedShowcaseSector === 'All Sectors' ? '#FFFFFF' : '#065F46',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+              }}
+            >
+              📍 Near {detectedLocationLabel || 'Your Location'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleDetectLocation}
+              disabled={detectingLocation}
+              style={{
+                padding: '0.45rem 0.95rem',
+                borderRadius: '999px',
+                fontSize: '0.82rem',
+                fontWeight: 800,
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+                border: '1.5px solid #0F766E',
+                backgroundColor: '#F0FDFA',
+                color: '#0F766E',
+                cursor: detectingLocation ? 'wait' : 'pointer',
+                transition: 'all 0.2s ease',
+              }}
+            >
+              {detectingLocation ? '⏳ Detecting...' : '📍 Enable Location & Detect'}
+            </button>
+          )}
           {SECTORS.map((sec) => {
             const isSel = selectedShowcaseSector === sec;
             return (
@@ -219,6 +310,18 @@ export function HomeTutorSection() {
             );
           })}
         </div>
+        {locationHint && (
+          <div style={{ fontSize: '0.8rem', color: '#B45309', fontWeight: 600, marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <span>⚠️ {locationHint}</span>
+            <button
+              type="button"
+              onClick={handleDetectLocation}
+              style={{ background: 'none', border: 'none', color: '#0F766E', fontWeight: 800, cursor: 'pointer', textDecoration: 'underline', padding: 0, fontSize: '0.8rem' }}
+            >
+              Detect Again
+            </button>
+          </div>
+        )}
 
         {/* Teachers Grid */}
         <div style={{
