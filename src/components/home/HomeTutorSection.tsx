@@ -10,7 +10,6 @@ import { hasValidIntroVideo } from '@/lib/video';
 import { useHomeContext } from './HomeContext';
 
 const SECTORS = [
-  'All Sectors',
   'DLF Phase 5',
   'Golf Course Road',
   'Sector 14 & Old DLF',
@@ -22,6 +21,7 @@ const SECTORS = [
   'Cyber City',
   'Sector 57',
   'Sector 48',
+  'All Sectors',
 ];
 
 export function HomeTutorSection() {
