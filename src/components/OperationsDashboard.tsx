@@ -206,9 +206,11 @@ export function OperationsDashboard() {
     }
   }, [checkingAuth, adminUser, refreshAll]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     clearSession(SESSION_KEYS.ADMIN);
-    document.cookie = 'tfh_session=; Path=/; Max-Age=0';
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {}
     router.replace('/admin/login');
   };
 

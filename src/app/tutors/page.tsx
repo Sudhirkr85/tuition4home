@@ -237,11 +237,26 @@ export default function TutorsDirectoryPage() {
         router.push(`/parent/login?redirect=${encodeURIComponent(`/tutors/${tutor.id}`)}`);
         return;
       }
+      const data = await res.json().catch(() => ({}));
       if (res.status === 403) {
-        alert('You are currently logged in as a Tutor/Admin. Please log out and sign in with a Parent account to start a new chat.');
+        const msg =
+          data?.error ||
+          'You are currently logged in as a Tutor/Admin. Only Parent accounts can start a new chat.';
+        if (window.confirm(`${msg}\n\nSwitch to a Parent account now?`)) {
+          try {
+            await fetch('/api/auth/logout', { method: 'POST' });
+          } catch {}
+          try {
+            localStorage.removeItem('tutor_session');
+            localStorage.removeItem('tutor_session_raw');
+            localStorage.removeItem('parent_session');
+            localStorage.removeItem('parent_session_raw');
+            window.dispatchEvent(new Event('storage'));
+          } catch {}
+          router.push(`/parent/login?redirect=${encodeURIComponent(`/tutors/${tutor.id}`)}`);
+        }
         return;
       }
-      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         alert(data?.error || 'Could not start chat right now. Please try again.');
         return;
