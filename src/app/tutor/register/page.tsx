@@ -2,6 +2,7 @@
 
 import 'leaflet/dist/leaflet.css';
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { signIn, signOut, useSession } from 'next-auth/react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
