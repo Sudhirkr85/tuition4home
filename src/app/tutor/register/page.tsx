@@ -54,9 +54,9 @@ export default function TutorRegisterLoginPage() {
   const [authTab, setAuthTab] = useState<'register' | 'login'>('register');
   const [loginMethod, setLoginMethod] = useState<'password' | 'otp'>('password');
   
-  // Current step inside complete profile wizard
+  // Current step inside complete profile wizard (compact 4-step flow)
   const [currentStep, setCurrentStep] = useState(1);
-  const totalSteps = 7;
+  const totalSteps = 4;
 
   // Session & User Status State
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -481,7 +481,7 @@ export default function TutorRegisterLoginPage() {
       if (draft) {
         try {
           const p = JSON.parse(draft);
-          if (p.currentStep) setCurrentStep(p.currentStep);
+          if (p.currentStep) setCurrentStep(Math.min(4, Math.max(1, Number(p.currentStep) || 1)));
           if (p.teachingMode) setTeachingMode(p.teachingMode);
           if (p.degree) setDegree(p.degree);
           if (p.college) setCollege(p.college);
@@ -1081,8 +1081,8 @@ export default function TutorRegisterLoginPage() {
       return;
     }
     if (!idDocUrl && !idDocFileName) {
-      setErrorMessage('⚠️ ID Document Proof is MANDATORY. Please upload your ID proof in Step 6.');
-      setCurrentStep(6);
+      setErrorMessage('⚠️ ID Document Proof is MANDATORY. Please upload your ID proof in Step 3.');
+      setCurrentStep(3);
       return;
     }
     setLoading(true);
@@ -1518,7 +1518,7 @@ export default function TutorRegisterLoginPage() {
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.7rem', color: '#94A3B8' }}>
                         <div style={{ display: 'flex', gap: '0.4rem' }}>
                           <strong style={{ color: 'var(--brand-teal)' }}>Step 1:</strong>
-                          <span>Submit the 7-step onboarding profile wizard.</span>
+                          <span>Submit the 4-step onboarding profile wizard.</span>
                         </div>
                         <div style={{ display: 'flex', gap: '0.4rem' }}>
                           <strong style={{ color: 'var(--brand-teal)' }}>Step 2:</strong>
@@ -2545,7 +2545,7 @@ export default function TutorRegisterLoginPage() {
           </div>
           ) : !submitted ? (
             /* =========================================================================
-               ONBOARDING PROFILE COMPLETENESS WIZARD (7 STEPS)
+               ONBOARDING PROFILE COMPLETENESS WIZARD (4 STEPS)
                ========================================================================= */
             <div className="container" style={{ maxWidth: '780px' }}>
               <div className="apple-card" style={{ padding: 0, overflow: 'hidden' }}>
@@ -2983,9 +2983,9 @@ export default function TutorRegisterLoginPage() {
                     </div>
                   )}
 
-                  {/* STEP 2: Subject & Board Expertise */}
-                  {currentStep === 2 && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                  {/* STEP 1 (Part B): Subject & Board Expertise */}
+                  {currentStep === 1 && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginTop: '2rem', paddingTop: '1.75rem', borderTop: '1.5px dashed #CBD5E1' }}>
                       <style>{`
                         @keyframes tagPopIn {
                           0% { transform: scale(0.8); opacity: 0; }
@@ -3008,7 +3008,7 @@ export default function TutorRegisterLoginPage() {
 
                       <div>
                         <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '0.45rem' }}>
-                          Step 2: Subject & Board Expertise
+                          Subject &amp; Board Expertise
                         </h3>
                         <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
                           Select the subjects, grades, and boards you teach. You can search or add custom values.
@@ -3556,12 +3556,12 @@ export default function TutorRegisterLoginPage() {
                     </div>
                   )}
 
-                  {/* STEP 3: Locations & Travel */}
-                  {currentStep === 3 && (
+                  {/* STEP 2 (Part A): Locations & Travel */}
+                  {currentStep === 2 && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                       <div>
                         <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '0.45rem' }}>
-                          Step 3: Location & Travel Preferences
+                          Step 2: Location &amp; Expected Rates
                         </h3>
                         <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
                           Choose how you want to match with nearby Gurgaon students.
@@ -4143,12 +4143,12 @@ export default function TutorRegisterLoginPage() {
                     </div>
                   )}
 
-                  {/* STEP 4: Pricing & Rates */}
-                  {currentStep === 4 && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                  {/* STEP 2 (Part B): Pricing & Rates */}
+                  {currentStep === 2 && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', marginTop: '2rem', paddingTop: '1.75rem', borderTop: '1.5px dashed #CBD5E1' }}>
                       <div>
                         <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '0.35rem' }}>
-                          Step 4: Expected Hourly Rates
+                          Expected Hourly Rates
                         </h3>
                         <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
                           Set your expected hourly price range. You can adjust this anytime later.
@@ -4359,12 +4359,12 @@ export default function TutorRegisterLoginPage() {
                     </div>
                   )}
 
-                  {/* STEP 5: Media Uploads */}
-                  {currentStep === 5 && (
+                  {/* STEP 3 (Part A): Media Uploads */}
+                  {currentStep === 3 && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                       <div>
                         <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '0.45rem' }}>
-                          Step 5: Profile Photo & 60s Video Intro
+                          Step 3: Profile Photo, Video &amp; KYC
                         </h3>
                         <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
                           Add a professional photo and introduction video to attract parents.
@@ -4644,12 +4644,12 @@ export default function TutorRegisterLoginPage() {
                     </div>
                   )}
 
-                  {/* STEP 6: KYC Document Upload */}
-                  {currentStep === 6 && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                  {/* STEP 3 (Part B): KYC Document Upload */}
+                  {currentStep === 3 && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginTop: '2rem', paddingTop: '1.75rem', borderTop: '1.5px dashed #CBD5E1' }}>
                       <div>
                         <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '0.45rem' }}>
-                          Step 6: Identity Verification (KYC) <span style={{ color: '#DC2626' }}>*</span>
+                          Identity Verification (KYC) <span style={{ color: '#DC2626' }}>*</span>
                         </h3>
                         <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
                           Upload your government ID to complete verification. Documents are securely encrypted.
@@ -4869,15 +4869,15 @@ export default function TutorRegisterLoginPage() {
                     </div>
                   )}
 
-                  {/* STEP 7: Privacy & Service Agreement */}
-                  {currentStep === 7 && (
+                  {/* STEP 4: Privacy & Service Agreement */}
+                  {currentStep === 4 && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                       <div>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.74rem', fontWeight: 800, textTransform: 'uppercase', color: '#0F6E56', backgroundColor: '#ECFDF5', border: '1px solid #A7F3D0', padding: '0.25rem 0.65rem', borderRadius: '999px', marginBottom: '0.5rem' }}>
-                          <span>STEP 7 OF 7</span>
+                          <span>STEP 4 OF 4</span>
                         </div>
                         <h3 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0F172A', marginBottom: '0.35rem', letterSpacing: '-0.3px' }}>
-                          Step 7: Privacy &amp; Service Agreement
+                          Step 4: Privacy &amp; Service Agreement
                         </h3>
                         <p style={{ fontSize: '0.9rem', color: '#64748B', lineHeight: 1.5, margin: 0 }}>
                           Review and accept our terms to complete your application.
@@ -5056,14 +5056,12 @@ export default function TutorRegisterLoginPage() {
                                 triggerWizardError('field-degreeDoc', '⚠️ Highest Qualification Degree / Marksheet Document is MANDATORY. Please upload your degree certificate or marksheet.');
                                 return;
                               }
-                            }
-                            if (currentStep === 2) {
                               if (selectedSubjects.length === 0) {
                                 triggerWizardError('field-subjects', '⚠️ Please select at least one Subject you teach.');
                                 return;
                               }
                             }
-                            if (currentStep === 3) {
+                            if (currentStep === 2) {
                               if (teachingMode !== 'ONLINE_LIVE') {
                                 if (!tutorLatitude && serviceAreas.length === 0) {
                                   triggerWizardError('field-baseLocation', '⚠️ Please set your Home Location or add at least one preferred sector to match nearby students.');
@@ -5071,13 +5069,11 @@ export default function TutorRegisterLoginPage() {
                                 }
                               }
                             }
-                            if (currentStep === 5) {
+                            if (currentStep === 3) {
                               if (!profilePhotoUrl && !profilePhotoName) {
                                 triggerWizardError('field-profilePhoto', '⚠️ Profile Photo is MANDATORY. Please upload a clear photo.');
                                 return;
                               }
-                            }
-                            if (currentStep === 6) {
                               const docLabel = (idType === 'AADHAAR_MASKED' || idType === 'AADHAAR')
                                 ? 'Aadhaar Card'
                                 : idType === 'PAN'
