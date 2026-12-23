@@ -370,7 +370,13 @@ export default function RapidoStyleMap({
 
     sortedTutorsWithDistance.slice(0, 15).forEach((tutor) => {
       const isSelected = currentSelected && currentSelected.id === tutor.id;
-      const hasAvatar = Boolean(tutor.avatarUrl && tutor.avatarUrl.trim());
+      const rawAvatar = typeof tutor.avatarUrl === 'string' ? tutor.avatarUrl.trim() : '';
+      const hasAvatar = Boolean(
+        rawAvatar &&
+        rawAvatar !== 'null' &&
+        rawAvatar !== 'undefined' &&
+        !rawAvatar.toLowerCase().includes('placeholder')
+      );
       const initialLetter = tutor.name ? tutor.name.trim().charAt(0).toUpperCase() : 'T';
 
       const tutorIcon = L.divIcon({
@@ -379,13 +385,14 @@ export default function RapidoStyleMap({
           <div style="display: flex; flex-direction: column; align-items: center; cursor: pointer; transform: ${
             isSelected ? 'scale(1.18)' : 'scale(1)'
           }; transition: transform 0.2s ease;">
-            <div style="position: relative; width: 36px; height: 36px; border-radius: 50%; background: #E6F4EA; box-shadow: 0 4px 12px rgba(0,0,0,0.22); border: 2.5px solid ${
+            <div style="position: relative; width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #0F766E 0%, #065F46 100%); box-shadow: 0 4px 12px rgba(0,0,0,0.22); border: 2.5px solid ${
               isSelected ? '#0F766E' : tutor.distanceInfo.circleColor
-            }; overflow: hidden; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #0F6E56; font-size: 0.95rem;">
+            }; overflow: hidden; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #FFFFFF; font-size: 0.95rem;">
+              <span style="line-height: 1;">${initialLetter}</span>
               ${
                 hasAvatar
-                  ? `<img src="${tutor.avatarUrl}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />`
-                  : `<span>${initialLetter}</span>`
+                  ? `<img src="${rawAvatar}" onerror="this.style.display='none'" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;" />`
+                  : ''
               }
             </div>
             <div style="display: flex; align-items: center; justify-content: center; font-size: 0.68rem; font-weight: 800; background: ${
@@ -404,11 +411,14 @@ export default function RapidoStyleMap({
       const popupHtml = `
         <div style="font-family: inherit; padding: 4px; min-width: 200px; text-align: left;">
           <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-            ${
-              hasAvatar
-                ? `<img src="${tutor.avatarUrl}" style="width: 38px; height: 38px; border-radius: 8px; object-fit: cover; border: 1.5px solid #0F6E56;" />`
-                : `<div style="width: 38px; height: 38px; border-radius: 8px; background: #E6F4EA; border: 1.5px solid #0F6E56; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #0F6E56;">${initialLetter}</div>`
-            }
+            <div style="position: relative; width: 38px; height: 38px; border-radius: 8px; overflow: hidden; background: linear-gradient(135deg, #0F766E 0%, #065F46 100%); border: 1.5px solid #0F6E56; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #FFFFFF; flex-shrink: 0;">
+              <span style="line-height: 1;">${initialLetter}</span>
+              ${
+                hasAvatar
+                  ? `<img src="${rawAvatar}" onerror="this.style.display='none'" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;" />`
+                  : ''
+              }
+            </div>
             <div style="flex: 1; min-width: 0;">
               <div style="font-weight: 800; font-size: 0.9rem; color: #0F172A; line-height: 1.2;">${
                 tutor.name
