@@ -30,7 +30,22 @@ export function HomeTutorSection() {
   const [selectedShowcaseSector, setSelectedShowcaseSector] = useState<string>('All Sectors');
   const [selectedShowcaseGender, setSelectedShowcaseGender] = useState<'ALL' | 'FEMALE' | 'MALE'>('ALL');
 
+  const [detectedUserCoords, setDetectedUserCoords] = useState<{ lat: number; lng: number } | null>(null);
+
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved =
+          localStorage.getItem('user_detected_location') ||
+          localStorage.getItem('tfh_parent_location');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (typeof parsed?.lat === 'number' && typeof parsed?.lng === 'number') {
+            setDetectedUserCoords({ lat: parsed.lat, lng: parsed.lng });
+          }
+        }
+      } catch {}
+    }
     fetch('/api/tutors/list')
       .then((res) => res.json())
       .then((data) => {
@@ -44,17 +59,33 @@ export function HomeTutorSection() {
   }, []);
 
   const showcaseSectorCoords = (() => {
+    if (selectedShowcaseSector === 'All Sectors' && detectedUserCoords) {
+      return detectedUserCoords;
+    }
     const match = POPULAR_GURGAON_SECTORS.find((s) =>
       s.name.toLowerCase().includes(selectedShowcaseSector.toLowerCase())
     );
     if (match) return { lat: match.lat, lng: match.lng };
-    return { lat: 28.4552, lng: 77.0945 };
+    return detectedUserCoords || { lat: 28.4552, lng: 77.0945 };
   })();
 
-  const baseList =
+  const getTutorDistanceKm = (tutor: MockTutor) => {
+    const coords = getTeacherCoordinates(tutor);
+    return calculateHaversineKm(
+      showcaseSectorCoords.lat,
+      showcaseSectorCoords.lng,
+      coords.lat,
+      coords.lng
+    );
+  };
+
+  const baseList = (
     selectedShowcaseGender === 'ALL'
       ? dynamicTutors
-      : dynamicTutors.filter((t) => (t.gender || '').toUpperCase() === selectedShowcaseGender);
+      : dynamicTutors.filter((t) => (t.gender || '').toUpperCase() === selectedShowcaseGender)
+  )
+    .slice()
+    .sort((a, b) => getTutorDistanceKm(a) - getTutorDistanceKm(b));
 
   const filtered =
     selectedShowcaseSector === 'All Sectors'
