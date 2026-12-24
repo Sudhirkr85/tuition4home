@@ -391,7 +391,7 @@ export default function HowItWorks({ onOpenBooking }: { onOpenBooking: () => voi
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
                   <CheckCircle2 size={17} color="#059669" />
-                  <span>Direct WhatsApp match with tutor intro video in under 2 hours</span>
+                  <span>Direct chat with verified tutors near your sector — no middleman wait</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
                   <CheckCircle2 size={17} color="#059669" />
