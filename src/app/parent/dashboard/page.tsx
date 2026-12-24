@@ -97,6 +97,8 @@ export default function ParentDashboardPage() {
     }
   };
 
+  const startChatHandledRef = useRef(false);
+
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -112,6 +114,58 @@ export default function ParentDashboardPage() {
     }
     fetchChatRooms();
   }, []);
+
+  // Automatically create/open a chat room when redirected from "Chat Now" via ?startChat=<tutorId>
+  useEffect(() => {
+    if (!parentSession || startChatHandledRef.current || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const startChatTutorId = params.get('startChat');
+    if (!startChatTutorId) return;
+
+    startChatHandledRef.current = true;
+    setActiveTab('CHATS');
+
+    let parentLatitude: number | undefined;
+    let parentLongitude: number | undefined;
+    let parentLocality: string | undefined;
+    try {
+      const saved =
+        localStorage.getItem('user_detected_location') ||
+        localStorage.getItem('tfh_parent_location');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (typeof parsed?.lat === 'number' && typeof parsed?.lng === 'number' && parsed?.source !== 'DEFAULT') {
+          parentLatitude = parsed.lat;
+          parentLongitude = parsed.lng;
+        }
+        if (parsed?.address && parsed?.source !== 'DEFAULT') {
+          parentLocality = parsed.address;
+        }
+      }
+    } catch {}
+
+    fetch('/api/chat/rooms', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        tutorId: startChatTutorId,
+        ...(parentLatitude !== undefined ? { parentLatitude } : {}),
+        ...(parentLongitude !== undefined ? { parentLongitude } : {}),
+        ...(parentLocality ? { parentLocality } : {}),
+      }),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        const roomId = data?.room?.id || data?.id;
+        if (roomId) {
+          setSelectedRoomId(roomId);
+          setActiveTab('CHATS');
+          fetchChatRooms();
+          window.history.replaceState({}, '', `/parent/dashboard?tab=chats&roomId=${encodeURIComponent(roomId)}`);
+        }
+      })
+      .catch(() => {});
+  }, [parentSession]);
 
   const totalUnreadChats = chatRooms.reduce(
     (sum, r) => sum + (Number(r?.parentUnreadCount) || 0),

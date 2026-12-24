@@ -338,33 +338,71 @@ export function OperationsDashboard() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#F8FAFC', display: 'flex', fontFamily: 'inherit' }}>
+    <div className="admin-shell" style={{ minHeight: '100vh', backgroundColor: '#F8FAFC', display: 'flex', fontFamily: 'inherit', position: 'relative' }}>
+      <style jsx>{`
+        .admin-sidebar {
+          width: 250px;
+          min-width: 250px;
+          background-color: #FFFFFF;
+          border-right: 1px solid #E2E8F0;
+          display: flex;
+          flex-direction: column;
+          padding: 1.25rem 1rem;
+          position: sticky;
+          top: 0;
+          height: 100vh;
+          box-sizing: border-box;
+          z-index: 60;
+          overflow-y: auto;
+        }
+        .admin-mobile-only {
+          display: none;
+        }
+        .admin-backdrop {
+          display: none;
+        }
+        @media (max-width: 900px) {
+          .admin-sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            height: 100dvh;
+            max-width: 82vw;
+            width: 268px;
+            min-width: 0;
+            transform: translateX(-105%);
+            transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+          }
+          .admin-sidebar.open {
+            transform: translateX(0);
+          }
+          .admin-mobile-only {
+            display: inline-flex;
+          }
+          .admin-backdrop {
+            display: block;
+            position: fixed;
+            inset: 0;
+            background-color: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(2px);
+            z-index: 50;
+          }
+        }
+      `}</style>
+
       {/* Mobile Sidebar Backdrop */}
       {mobileMenuOpen && (
         <div
+          className="admin-backdrop"
           onClick={() => setMobileMenuOpen(false)}
-          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15,23,42,0.45)', zIndex: 40 }}
+          aria-label="Close sidebar overlay"
         />
       )}
 
       {/* Clean Single Admin Sidebar */}
-      <aside
-        style={{
-          width: '250px',
-          minWidth: '250px',
-          backgroundColor: '#FFFFFF',
-          borderRight: '1px solid #E2E8F0',
-          display: 'flex',
-          flexDirection: 'column',
-          padding: '1.25rem 1rem',
-          position: 'sticky',
-          top: 0,
-          height: '100vh',
-          boxSizing: 'border-box',
-          zIndex: 50,
-        }}
-        className={mobileMenuOpen ? 'block' : 'hidden md:flex'}
-      >
+      <aside className={`admin-sidebar${mobileMenuOpen ? ' open' : ''}`}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
           <div>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.2rem 0.6rem', borderRadius: '999px', backgroundColor: '#ECFDF5', color: '#0F6E56', fontSize: '0.68rem', fontWeight: 800, marginBottom: '0.35rem' }}>
@@ -376,10 +414,22 @@ export function OperationsDashboard() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(false)}
-            className="md:hidden"
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}
+            className="admin-mobile-only"
+            aria-label="Close menu"
+            style={{
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '34px',
+              height: '34px',
+              background: '#F1F5F9',
+              border: '1px solid #CBD5E1',
+              borderRadius: '8px',
+              cursor: 'pointer',
+              color: '#0F172A',
+              flexShrink: 0,
+            }}
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
@@ -465,11 +515,22 @@ export function OperationsDashboard() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <button
               type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="md:hidden"
-              style={{ padding: '0.45rem', borderRadius: '8px', border: '1px solid #E2E8F0', backgroundColor: '#FFFFFF', cursor: 'pointer' }}
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className="admin-mobile-only"
+              aria-label="Toggle menu"
+              style={{
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '0.5rem',
+                borderRadius: '8px',
+                border: '1px solid #CBD5E1',
+                backgroundColor: '#FFFFFF',
+                color: '#0F172A',
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
             >
-              <Menu size={18} />
+              {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
             <div>
               <h1 style={{ margin: 0, fontSize: '1.45rem', fontWeight: 800, color: '#0F172A' }}>

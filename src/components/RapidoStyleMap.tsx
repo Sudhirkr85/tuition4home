@@ -441,7 +441,7 @@ export default function RapidoStyleMap({
             <a href="/tutors/${
               tutor.id
             }" class="map-view-profile-btn" data-tutor-id="${tutor.id}" style="flex: 1; text-align: center; font-size: 0.72rem; font-weight: 700; background: #F1F5F9; color: #0F172A; padding: 6px 8px; border-radius: 6px; text-decoration: none; border: 1px solid #CBD5E1;">View Profile</a>
-            <a href="/tutors/${tutor.id}" style="flex: 1; text-align: center; font-size: 0.72rem; font-weight: 700; background: #0F6E56; color: #FFFFFF; padding: 6px 8px; border-radius: 6px; text-decoration: none;">Chat Now</a>
+            <a href="/parent/dashboard?tab=chats&startChat=${encodeURIComponent(tutor.id)}" style="flex: 1; text-align: center; font-size: 0.72rem; font-weight: 700; background: #0F6E56; color: #FFFFFF; padding: 6px 8px; border-radius: 6px; text-decoration: none;">Chat Now</a>
           </div>
         </div>
       `;
@@ -977,7 +977,7 @@ export default function RapidoStyleMap({
                 <button
                   type="button"
                   onClick={() => onOpenBookingForTutor?.(activeTutorDetail)}
-                  className="btn btn-primary btn-sm"
+                  className="btn btn-primary btn-sm btn-chat-cta"
                   style={{
                     flex: '2 1 160px',
                     padding: '0.45rem 0.75rem',

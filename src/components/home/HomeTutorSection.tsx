@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Award, ChevronRight, ShieldCheck, Star, Clock, GraduationCap, Briefcase, MapPin, Play, Sparkles } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Award, ChevronRight, ShieldCheck, Star, Clock, GraduationCap, Briefcase, MapPin, Play, Sparkles, MessageCircle, Loader2 } from 'lucide-react';
 import TutorAvatar from '@/components/TutorAvatar';
 import { MockTutor } from '@/lib/data';
 import { calculateHaversineKm, getDistanceInfo, getTeacherCoordinates, POPULAR_GURGAON_SECTORS } from '@/lib/geo';
@@ -26,8 +27,86 @@ const SECTORS = [
 ];
 
 export function HomeTutorSection() {
+  const router = useRouter();
   const { openBooking, openVideo } = useHomeContext();
   const [dynamicTutors, setDynamicTutors] = useState<MockTutor[]>([]);
+  const [chattingTutorId, setChattingTutorId] = useState<string | null>(null);
+
+  const handleDirectChat = async (tutor: MockTutor) => {
+    if (chattingTutorId) return;
+    setChattingTutorId(tutor.id);
+    const startChatRedirect = `/parent/dashboard?tab=chats&startChat=${encodeURIComponent(tutor.id)}`;
+    try {
+      let parentLatitude: number | undefined;
+      let parentLongitude: number | undefined;
+      let parentLocality: string | undefined;
+      if (typeof window !== 'undefined') {
+        try {
+          const saved =
+            localStorage.getItem('user_detected_location') ||
+            localStorage.getItem('tfh_parent_location');
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (typeof parsed?.lat === 'number' && typeof parsed?.lng === 'number' && parsed?.source !== 'DEFAULT') {
+              parentLatitude = parsed.lat;
+              parentLongitude = parsed.lng;
+            }
+            if (parsed?.address && parsed?.source !== 'DEFAULT') {
+              parentLocality = parsed.address;
+            }
+          }
+        } catch {}
+      }
+
+      const res = await fetch('/api/chat/rooms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tutorId: tutor.id,
+          ...(parentLatitude !== undefined ? { parentLatitude } : {}),
+          ...(parentLongitude !== undefined ? { parentLongitude } : {}),
+          ...(parentLocality ? { parentLocality } : {}),
+        }),
+      });
+
+      if (res.status === 401) {
+        router.push(`/parent/login?redirect=${encodeURIComponent(startChatRedirect)}`);
+        return;
+      }
+
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 403) {
+        const msg =
+          data?.error ||
+          'You are currently logged in as a Tutor/Admin. Only Parent accounts can start a new chat.';
+        if (window.confirm(`${msg}\n\nSwitch to a Parent account now?`)) {
+          try {
+            await fetch('/api/auth/logout', { method: 'POST' });
+          } catch {}
+          try {
+            localStorage.removeItem('tutor_session');
+            localStorage.removeItem('tutor_session_raw');
+            localStorage.removeItem('parent_session');
+            localStorage.removeItem('parent_session_raw');
+            window.dispatchEvent(new Event('storage'));
+          } catch {}
+          router.push(`/parent/login?redirect=${encodeURIComponent(startChatRedirect)}`);
+        }
+        return;
+      }
+
+      const roomId = data?.room?.id || data?.id;
+      if (roomId) {
+        router.push(`/parent/dashboard?tab=chats&roomId=${encodeURIComponent(roomId)}`);
+      } else {
+        router.push(startChatRedirect);
+      }
+    } catch {
+      router.push(startChatRedirect);
+    } finally {
+      setChattingTutorId(null);
+    }
+  };
   const [selectedShowcaseSector, setSelectedShowcaseSector] = useState<string>('All Sectors');
   const [selectedShowcaseGender, setSelectedShowcaseGender] = useState<'ALL' | 'FEMALE' | 'MALE'>('ALL');
 
@@ -584,14 +663,30 @@ export function HomeTutorSection() {
                       >
                         Profile
                       </Link>
-                      <Link
-                        href={`/tutors/${tutor.id}`}
-                        className="btn btn-primary btn-sm"
-                        style={{ fontSize: '0.78rem', padding: '0.45rem 0.75rem', backgroundColor: '#0F6E56', textDecoration: 'none' }}
+                      <button
+                        type="button"
+                        onClick={() => handleDirectChat(tutor)}
+                        disabled={chattingTutorId === tutor.id}
+                        className="btn btn-primary btn-sm btn-chat-cta"
+                        style={{
+                          fontSize: '0.78rem',
+                          padding: '0.45rem 0.85rem',
+                          backgroundColor: '#0F6E56',
+                          border: 'none',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.35rem',
+                          fontWeight: 800,
+                          cursor: chattingTutorId === tutor.id ? 'wait' : 'pointer',
+                        }}
                       >
-                        <span>Chat Now</span>
-                        <ChevronRight size={14} />
-                      </Link>
+                        {chattingTutorId === tutor.id ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <MessageCircle size={14} />
+                        )}
+                        <span>{chattingTutorId === tutor.id ? 'Opening...' : 'Chat Now'}</span>
+                      </button>
                     </div>
                   </div>
                 </div>

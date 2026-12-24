@@ -234,7 +234,7 @@ export default function TutorsDirectoryPage() {
         }),
       });
       if (res.status === 401) {
-        router.push(`/parent/login?redirect=${encodeURIComponent(`/tutors/${tutor.id}`)}`);
+        router.push(`/parent/login?redirect=${encodeURIComponent(`/parent/dashboard?tab=chats&startChat=${tutor.id}`)}`);
         return;
       }
       const data = await res.json().catch(() => ({}));
@@ -253,7 +253,7 @@ export default function TutorsDirectoryPage() {
             localStorage.removeItem('parent_session_raw');
             window.dispatchEvent(new Event('storage'));
           } catch {}
-          router.push(`/parent/login?redirect=${encodeURIComponent(`/tutors/${tutor.id}`)}`);
+          router.push(`/parent/login?redirect=${encodeURIComponent(`/parent/dashboard?tab=chats&startChat=${tutor.id}`)}`);
         }
         return;
       }
@@ -1100,7 +1100,7 @@ export default function TutorsDirectoryPage() {
                             type="button"
                             onClick={() => handleChatNow(tutor)}
                             disabled={chattingTutorId === tutor.id}
-                            className="btn btn-primary btn-sm"
+                            className="btn btn-primary btn-sm btn-chat-cta"
                             style={{ backgroundColor: '#0F6E56', padding: '0.5rem 0.85rem', borderRadius: '8px', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
                           >
                             {chattingTutorId === tutor.id ? <Loader2 size={14} className="animate-spin" /> : <MessageSquare size={14} />}

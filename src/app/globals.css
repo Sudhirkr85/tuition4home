@@ -1355,6 +1355,60 @@ h3 {
   animation: ctaShimmerPulse 2s ease-in-out infinite !important;
 }
 
+/* Eye-catching Direct Chat CTA Animation (Homepage, Tutors List, Tutor Profile) */
+@keyframes chatCtaGlow {
+  0%, 100% {
+    box-shadow: 0 4px 14px rgba(15, 118, 110, 0.32), 0 0 0 0 rgba(16, 185, 129, 0.45);
+  }
+  50% {
+    box-shadow: 0 6px 20px rgba(15, 118, 110, 0.48), 0 0 0 6px rgba(16, 185, 129, 0);
+  }
+}
+
+@keyframes chatCtaSweep {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  55%, 100% {
+    transform: translateX(220%) skewX(-20deg);
+  }
+}
+
+.btn-chat-cta {
+  position: relative;
+  overflow: hidden;
+  animation: chatCtaGlow 2.2s ease-in-out infinite !important;
+  transition: transform 0.2s ease, background-color 0.2s ease !important;
+}
+
+.btn-chat-cta::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.32) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+  animation: chatCtaSweep 3.2s ease-in-out infinite;
+}
+
+.btn-chat-cta:hover {
+  transform: translateY(-1px) scale(1.02);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-chat-cta,
+  .btn-chat-cta::after {
+    animation: none !important;
+  }
+}
+
 
 
 

@@ -36,7 +36,7 @@ export default function TutorProfileActions({
       localStorage.removeItem('parent_session_raw');
       window.dispatchEvent(new Event('storage'));
     } catch {}
-    const redirectPath = encodeURIComponent(`/tutors/${tutorId}`);
+    const redirectPath = encodeURIComponent(`/parent/dashboard?tab=chats&startChat=${tutorId}`);
     router.push(`/parent/login?redirect=${redirectPath}`);
   };
 
@@ -78,7 +78,7 @@ export default function TutorProfileActions({
         }),
       });
       if (res.status === 401) {
-        const redirectPath = encodeURIComponent(`/tutors/${tutorId}`);
+        const redirectPath = encodeURIComponent(`/parent/dashboard?tab=chats&startChat=${tutorId}`);
         router.push(`/parent/login?redirect=${redirectPath}`);
         return;
       }
@@ -144,6 +144,7 @@ export default function TutorProfileActions({
         type="button"
         onClick={handleChatNow}
         disabled={startingChat}
+        className="btn-chat-cta"
         style={{
           display: 'flex',
           alignItems: 'center',
