@@ -421,8 +421,8 @@ export default function HowItWorks({ onOpenBooking }: { onOpenBooking: () => voi
                 }}>
                   <video
                     ref={walkthroughVideoRef}
-                    src="https://res.cloudinary.com/jhwajyyw/video/upload/q_auto:best,f_auto/v1787649409/tuitionforhome/marketing/tuitionforhome_overview_explainer.mp4"
-                    poster="https://res.cloudinary.com/jhwajyyw/video/upload/so_3,w_800,q_auto:best/v1787649409/tuitionforhome/marketing/tuitionforhome_overview_explainer.jpg"
+                    src="/videos/parent-guide.mp4"
+                    poster="/videos/parent-guide-poster.jpg"
                     autoPlay
                     loop
                     muted={isWalkthroughMuted}

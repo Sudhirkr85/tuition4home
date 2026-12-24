@@ -313,6 +313,54 @@ export default function HelpPage() {
               </h2>
             </div>
 
+            {/* Video Walkthrough for Tutor Registration & Parent Guide */}
+            {(selectedTopic.id === 'TUTOR_HOW_TO_REGISTER' || selectedTopic.id === 'PARENT_FIND_TUTOR') && (
+              <div
+                style={{
+                  marginBottom: '1.25rem',
+                  borderRadius: '14px',
+                  overflow: 'hidden',
+                  border: '1.5px solid #BBF7D0',
+                  backgroundColor: '#0F172A',
+                  boxShadow: '0 6px 20px rgba(15, 110, 86, 0.12)',
+                }}
+              >
+                <video
+                  src={selectedTopic.id === 'TUTOR_HOW_TO_REGISTER' ? '/videos/tutor-guide.mp4' : '/videos/parent-guide.mp4'}
+                  poster={selectedTopic.id === 'TUTOR_HOW_TO_REGISTER' ? '/videos/tutor-guide-poster.jpg' : '/videos/parent-guide-poster.jpg'}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  style={{
+                    width: '100%',
+                    aspectRatio: '16 / 9',
+                    display: 'block',
+                    objectFit: 'cover',
+                    backgroundColor: '#0F172A',
+                  }}
+                />
+                <div
+                  style={{
+                    padding: '0.55rem 0.9rem',
+                    backgroundColor: '#ECFDF5',
+                    color: '#065F46',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '0.5rem',
+                  }}
+                >
+                  <span>
+                    {selectedTopic.id === 'TUTOR_HOW_TO_REGISTER'
+                      ? '🎥 Watch: 4-Step Tutor Registration Guide (English)'
+                      : '🎥 Watch: How Parents Find & Chat Tutors (English)'}
+                  </span>
+                </div>
+              </div>
+            )}
+
             <ul style={{ margin: '0 0 1.25rem', paddingLeft: '1.25rem', color: '#334155', fontSize: '0.9rem', lineHeight: 1.65 }}>
               {selectedTopic.answerPoints.map((pt, i) => (
                 <li key={i}>{pt}</li>
