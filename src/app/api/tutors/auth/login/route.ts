@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { setSessionCookie } from '@/lib/admin-auth';
+import { checkRateLimit, getClientIp, tooManyRequestsResponse } from '@/lib/rate-limit';
 
 export async function POST(req: Request) {
   try {
@@ -14,6 +15,22 @@ export async function POST(req: Request) {
 
     const cleanContact = contact.trim();
     const cleanEmail = cleanContact.toLowerCase();
+    const ip = getClientIp(req);
+
+    const ipLimit = checkRateLimit(`tutor-login:ip:${ip}`, 20, 15 * 60 * 1000);
+    if (!ipLimit.allowed) {
+      return tooManyRequestsResponse(
+        ipLimit.retryAfterSeconds,
+        'Too many login attempts. Please wait a few minutes and try again.'
+      );
+    }
+    const contactLimit = checkRateLimit(`tutor-login:contact:${cleanEmail}`, 10, 15 * 60 * 1000);
+    if (!contactLimit.allowed) {
+      return tooManyRequestsResponse(
+        contactLimit.retryAfterSeconds,
+        'Too many failed login attempts for this account. Please try again in 15 minutes.'
+      );
+    }
 
     // Find the user by email or mobile number
     const user = await prisma.user.findFirst({

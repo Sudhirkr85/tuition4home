@@ -1,7 +1,9 @@
+import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendTransactionalEmail } from '@/lib/brevo';
 import { setSessionCookie, getAuthenticatedUser, SessionRole } from '@/lib/admin-auth';
+import { checkRateLimit, getClientIp, tooManyRequestsResponse } from '@/lib/rate-limit';
 
 export async function POST(req: Request) {
   try {
@@ -13,15 +15,25 @@ export async function POST(req: Request) {
     }
 
     const cleanEmail = email.toLowerCase().trim();
+    const ip = getClientIp(req);
 
     // ── Action 1: SEND OTP ──────────────────────────────────────────────────
     if (action === 'SEND_OTP') {
+      const ipLimit = checkRateLimit(`parent-otp-send:ip:${ip}`, 10, 10 * 60 * 1000);
+      if (!ipLimit.allowed) {
+        return tooManyRequestsResponse(ipLimit.retryAfterSeconds, 'Too many OTP requests. Please wait before trying again.');
+      }
+      const emailLimit = checkRateLimit(`parent-otp-send:email:${cleanEmail}`, 5, 10 * 60 * 1000);
+      if (!emailLimit.allowed) {
+        return tooManyRequestsResponse(emailLimit.retryAfterSeconds, 'Too many OTPs requested for this email. Please wait 10 minutes.');
+      }
+
       const isDevMock =
         process.env.NODE_ENV !== 'production' &&
         (!process.env.BREVO_API_KEY || process.env.BREVO_API_KEY.includes('mock'));
       const generatedCode = isDevMock
         ? '123456'
-        : Math.floor(100000 + Math.random() * 900000).toString();
+        : crypto.randomInt(100000, 1000000).toString();
       const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
 
       // Delete old OTPs for this email
@@ -85,6 +97,15 @@ export async function POST(req: Request) {
     if (action === 'VERIFY_OTP') {
       if (!otpCode) {
         return NextResponse.json({ success: false, error: '6-digit OTP code is required.' }, { status: 400 });
+      }
+
+      const ipLimit = checkRateLimit(`parent-otp-verify:ip:${ip}`, 20, 10 * 60 * 1000);
+      if (!ipLimit.allowed) {
+        return tooManyRequestsResponse(ipLimit.retryAfterSeconds, 'Too many verification attempts. Please wait 10 minutes.');
+      }
+      const emailLimit = checkRateLimit(`parent-otp-verify:email:${cleanEmail}`, 8, 10 * 60 * 1000);
+      if (!emailLimit.allowed) {
+        return tooManyRequestsResponse(emailLimit.retryAfterSeconds, 'Too many invalid OTP attempts. Please request a new code.');
       }
 
       // Check OTP token in DB with real expiry check

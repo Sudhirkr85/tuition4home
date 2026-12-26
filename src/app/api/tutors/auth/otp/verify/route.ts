@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { setSessionCookie } from '@/lib/admin-auth';
+import { checkRateLimit, getClientIp, tooManyRequestsResponse } from '@/lib/rate-limit';
 
 export async function POST(req: Request) {
   try {
@@ -11,11 +12,24 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: 'Contact and OTP code are required.' }, { status: 400 });
     }
 
-    // Find the valid OTP in the database
+    const cleanContact = String(contact).trim().toLowerCase();
+    const ip = getClientIp(req);
+
+    const ipLimit = checkRateLimit(`tutor-otp-verify:ip:${ip}`, 20, 10 * 60 * 1000);
+    if (!ipLimit.allowed) {
+      return tooManyRequestsResponse(ipLimit.retryAfterSeconds, 'Too many OTP attempts. Please wait 10 minutes.');
+    }
+    const contactLimit = checkRateLimit(`tutor-otp-verify:contact:${cleanContact}`, 8, 10 * 60 * 1000);
+    if (!contactLimit.allowed) {
+      return tooManyRequestsResponse(contactLimit.retryAfterSeconds, 'Too many invalid OTP attempts. Please request a new code.');
+    }
+
+    // Find the valid OTP in the database (strictly matching LOGIN_REGISTER type)
     const otpRecord = await prisma.emailOtpToken.findFirst({
       where: {
         email: contact,
         otpCode,
+        type: 'LOGIN_REGISTER',
         expiresAt: {
           gt: new Date()
         }

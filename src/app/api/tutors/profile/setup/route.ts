@@ -4,12 +4,18 @@ import { encrypt } from '@/lib/crypto';
 import { sendTutorProfileSubmittedEmail } from '@/lib/brevo';
 import { sendTelegramTutorAlert } from '@/lib/telegram';
 import { uploadToCloudinary } from '@/lib/cloudinary';
+import { getAuthenticatedUser } from '@/lib/admin-auth';
 import sharp from 'sharp';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
   try {
+    const authUser = await getAuthenticatedUser(req);
+    if (!authUser) {
+      return NextResponse.json({ success: false, error: 'Unauthorized. Please log in.' }, { status: 401 });
+    }
+
     const body = await req.json();
     const { 
       userId,
@@ -36,34 +42,36 @@ export async function POST(req: Request) {
       status        // final state e.g., 'PENDING_INTERVIEW'
     } = body;
 
-    if (!userId && !body.email) {
-      return NextResponse.json({ success: false, error: 'User ID or Email is required.' }, { status: 400 });
+    const isAdmin = authUser.role === 'SUPER_ADMIN';
+    if (!isAdmin) {
+      if (userId && userId !== authUser.userId) {
+        return NextResponse.json({ success: false, error: 'Forbidden.' }, { status: 403 });
+      }
+      if (body.email && String(body.email).toLowerCase().trim() !== authUser.email.toLowerCase().trim()) {
+        return NextResponse.json({ success: false, error: 'Forbidden.' }, { status: 403 });
+      }
+      if (authUser.role !== 'TUTOR') {
+        return NextResponse.json(
+          { success: false, error: 'Only Tutor accounts can modify a tutor profile.' },
+          { status: 403 }
+        );
+      }
     }
 
-    // Verify user exists and has a profile (or auto-create draft profile if user exists)
-    let profile = userId ? await prisma.tutorProfile.findUnique({
-      where: { userId },
+    const targetUserId = isAdmin && userId ? userId : authUser.userId;
+
+    // Verify user exists and has a profile (or auto-create draft profile for authenticated tutor)
+    let profile = await prisma.tutorProfile.findUnique({
+      where: { userId: targetUserId },
       include: { kycDoc: true, user: true }
-    }) : null;
+    });
 
     if (!profile) {
-      let user = userId ? await prisma.user.findUnique({
-        where: { id: userId },
-      }) : null;
+      const user = await prisma.user.findUnique({
+        where: { id: targetUserId },
+      });
 
-      if (!user && body.email) {
-        user = await prisma.user.findUnique({
-          where: { email: body.email.toLowerCase().trim() },
-        });
-      }
-
-      if (user) {
-        if (user.role !== 'TUTOR') {
-          await prisma.user.update({
-            where: { id: user.id },
-            data: { role: 'TUTOR' },
-          });
-        }
+      if (user && user.role === 'TUTOR') {
         profile = await prisma.tutorProfile.create({
           data: {
             userId: user.id,

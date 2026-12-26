@@ -1,11 +1,15 @@
+import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
+import { setSessionCookie, SessionRole } from '@/lib/admin-auth';
+import { checkRateLimit, getClientIp, tooManyRequestsResponse } from '@/lib/rate-limit';
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
     const { action, email, otpCode, newPassword } = body;
+    const ip = getClientIp(req);
 
     // =========================================================================
     // ACTION 1: REQUEST OTP FOR PASSWORD RESET
@@ -16,10 +20,18 @@ export async function POST(req: Request) {
       }
 
       const cleanEmail = email.toLowerCase().trim();
+      const ipLimit = checkRateLimit(`reset-otp:ip:${ip}`, 10, 15 * 60 * 1000);
+      if (!ipLimit.allowed) {
+        return tooManyRequestsResponse(ipLimit.retryAfterSeconds, 'Too many password reset requests. Please try again later.');
+      }
+      const emailLimit = checkRateLimit(`reset-otp:email:${cleanEmail}`, 4, 15 * 60 * 1000);
+      if (!emailLimit.allowed) {
+        return tooManyRequestsResponse(emailLimit.retryAfterSeconds, 'Too many reset requests for this email. Please wait 15 minutes.');
+      }
 
       // Verify user exists as a TUTOR
       const user = await prisma.user.findFirst({
-        where: { email: cleanEmail },
+        where: { email: cleanEmail, role: 'TUTOR' },
       });
 
       if (!user) {
@@ -29,8 +41,8 @@ export async function POST(req: Request) {
         }, { status: 404 });
       }
 
-      // Generate 6-digit OTP
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      // Generate cryptographically secure 6-digit OTP
+      const otp = crypto.randomInt(100000, 1000000).toString();
       const expiresAt = new Date(Date.now() + 10 * 60000); // 10 minutes expiry
 
       // Save OTP token
@@ -92,11 +104,21 @@ export async function POST(req: Request) {
 
       const cleanEmail = email.toLowerCase().trim();
 
-      // Verify OTP token in database
+      const ipLimit = checkRateLimit(`reset-verify:ip:${ip}`, 15, 15 * 60 * 1000);
+      if (!ipLimit.allowed) {
+        return tooManyRequestsResponse(ipLimit.retryAfterSeconds, 'Too many reset attempts. Please try again later.');
+      }
+      const emailLimit = checkRateLimit(`reset-verify:email:${cleanEmail}`, 6, 15 * 60 * 1000);
+      if (!emailLimit.allowed) {
+        return tooManyRequestsResponse(emailLimit.retryAfterSeconds, 'Too many invalid reset attempts. Please request a new code.');
+      }
+
+      // Verify OTP token in database (strictly matching RESET_PASSWORD type)
       const otpRecord = await prisma.emailOtpToken.findFirst({
         where: {
           email: cleanEmail,
           otpCode: otpCode.trim(),
+          type: 'RESET_PASSWORD',
           expiresAt: { gt: new Date() },
         },
         orderBy: { createdAt: 'desc' },
@@ -133,7 +155,7 @@ export async function POST(req: Request) {
         });
       }
 
-      return NextResponse.json({
+      const res = NextResponse.json({
         success: true,
         userId: user.id,
         name: user.name,
@@ -141,6 +163,13 @@ export async function POST(req: Request) {
         role: user.role,
         isOnboardingComplete: profile.status !== 'DRAFT',
         message: 'Password reset successfully! You are now signed in.',
+      });
+
+      return setSessionCookie(res, {
+        userId: user.id,
+        email: user.email,
+        role: user.role as SessionRole,
+        name: user.name,
       });
     }
 

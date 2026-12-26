@@ -2,9 +2,19 @@ import { NextResponse } from 'next/server';
 import { sendTelegramNotification } from '@/lib/telegram';
 import prisma from '@/lib/prisma';
 import { DEFAULT_SUPPORT_PHONE } from '@/lib/constants';
+import { checkRateLimit, getClientIp, tooManyRequestsResponse } from '@/lib/rate-limit';
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const limit = checkRateLimit(`help-submit:ip:${ip}`, 5, 10 * 60 * 1000);
+    if (!limit.allowed) {
+      return tooManyRequestsResponse(
+        limit.retryAfterSeconds,
+        'You have submitted several support requests recently. Please wait a few minutes.'
+      );
+    }
+
     const body = await req.json();
     const category = typeof body?.category === 'string' ? body.category.trim().slice(0, 80) : 'General';
     const name = typeof body?.name === 'string' ? body.name.trim().slice(0, 80) : '';

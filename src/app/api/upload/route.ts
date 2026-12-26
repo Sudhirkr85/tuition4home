@@ -1,10 +1,22 @@
 import { NextResponse } from 'next/server';
 import { uploadToCloudinary } from '@/lib/cloudinary';
+import { getAuthenticatedUser } from '@/lib/admin-auth';
+import { checkRateLimit, tooManyRequestsResponse } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
   try {
+    const authUser = await getAuthenticatedUser(req);
+    if (!authUser) {
+      return NextResponse.json({ success: false, error: 'Unauthorized. Please log in to upload files.' }, { status: 401 });
+    }
+
+    const limit = checkRateLimit(`upload:user:${authUser.userId}`, 25, 10 * 60 * 1000);
+    if (!limit.allowed) {
+      return tooManyRequestsResponse(limit.retryAfterSeconds, 'Upload limit reached. Please wait a few minutes.');
+    }
+
     const formData = await req.formData();
     const file = formData.get('file') as File | null;
     const folder = (formData.get('folder') as string) || 'tuitionforhome/uploads';

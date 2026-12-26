@@ -1,22 +1,37 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getAuthenticatedUser } from '@/lib/admin-auth';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
   try {
+    const authUser = await getAuthenticatedUser(req);
+    if (!authUser) {
+      return NextResponse.json({ success: false, error: 'Unauthorized. Please log in.' }, { status: 401 });
+    }
+
     const { searchParams } = new URL(req.url);
     const userId = searchParams.get('userId');
     const email = searchParams.get('email');
 
-    if (!userId && !email) {
-      return NextResponse.json({ success: false, error: 'Parent User ID or Email is required.' }, { status: 400 });
+    const isAdmin = authUser.role === 'SUPER_ADMIN';
+    if (!isAdmin) {
+      if (userId && userId !== authUser.userId) {
+        return NextResponse.json({ success: false, error: 'Forbidden.' }, { status: 403 });
+      }
+      if (email && email.toLowerCase().trim() !== authUser.email.toLowerCase().trim()) {
+        return NextResponse.json({ success: false, error: 'Forbidden.' }, { status: 403 });
+      }
     }
 
+    const targetId = isAdmin && userId ? userId : (!isAdmin ? authUser.userId : null);
+    const targetEmail = isAdmin && email ? email.toLowerCase().trim() : null;
+
     let user = null;
-    if (userId) {
+    if (targetId) {
       user = await prisma.user.findUnique({
-        where: { id: userId },
+        where: { id: targetId },
         select: {
           id: true,
           name: true,
@@ -29,9 +44,9 @@ export async function GET(req: Request) {
       });
     }
 
-    if (!user && email) {
+    if (!user && targetEmail) {
       user = await prisma.user.findUnique({
-        where: { email: email.toLowerCase().trim() },
+        where: { email: targetEmail },
         select: {
           id: true,
           name: true,

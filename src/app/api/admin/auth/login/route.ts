@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { setSessionCookie } from '@/lib/admin-auth';
+import { checkRateLimit, getClientIp, tooManyRequestsResponse } from '@/lib/rate-limit';
 
 export async function POST(req: Request) {
   try {
@@ -16,23 +17,31 @@ export async function POST(req: Request) {
     }
 
     const cleanEmail = email.toLowerCase().trim();
+    const ip = getClientIp(req);
+
+    const ipLimit = checkRateLimit(`admin-login:ip:${ip}`, 10, 15 * 60 * 1000);
+    if (!ipLimit.allowed) {
+      return tooManyRequestsResponse(
+        ipLimit.retryAfterSeconds,
+        'Too many admin login attempts. Please try again later.'
+      );
+    }
+    const emailLimit = checkRateLimit(`admin-login:email:${cleanEmail}`, 5, 15 * 60 * 1000);
+    if (!emailLimit.allowed) {
+      return tooManyRequestsResponse(
+        emailLimit.retryAfterSeconds,
+        'Too many failed attempts for this account. Please try again in 15 minutes.'
+      );
+    }
 
     // Query database for admin user
     const adminUser = await prisma.user.findUnique({
       where: { email: cleanEmail },
     });
 
-    if (!adminUser || adminUser.role !== 'SUPER_ADMIN') {
+    if (!adminUser || adminUser.role !== 'SUPER_ADMIN' || !adminUser.passwordHash) {
       return NextResponse.json(
-        { success: false, error: 'Invalid admin credentials or unauthorized account' },
-        { status: 401 }
-      );
-    }
-
-    // Verify bcrypt password hash from database
-    if (!adminUser.passwordHash) {
-      return NextResponse.json(
-        { success: false, error: 'Password not set for this account' },
+        { success: false, error: 'Invalid email or password' },
         { status: 401 }
       );
     }
@@ -40,7 +49,7 @@ export async function POST(req: Request) {
     const isPasswordValid = await bcrypt.compare(password, adminUser.passwordHash);
     if (!isPasswordValid) {
       return NextResponse.json(
-        { success: false, error: 'Incorrect password' },
+        { success: false, error: 'Invalid email or password' },
         { status: 401 }
       );
     }

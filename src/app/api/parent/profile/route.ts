@@ -1,22 +1,30 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getAuthenticatedUser } from '@/lib/admin-auth';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
   try {
+    const authUser = await getAuthenticatedUser(req);
+    if (!authUser) {
+      return NextResponse.json({ success: false, error: 'Unauthorized. Please log in.' }, { status: 401 });
+    }
+
     const body = await req.json();
     const { userId, name, phone, image } = body;
 
-    if (!userId) {
-      return NextResponse.json({ success: false, error: 'User ID is required.' }, { status: 400 });
+    if (userId && userId !== authUser.userId && authUser.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ success: false, error: 'Forbidden.' }, { status: 403 });
     }
 
+    const targetUserId = authUser.role === 'SUPER_ADMIN' && userId ? userId : authUser.userId;
+
     const updatedUser = await prisma.user.update({
-      where: { id: userId },
+      where: { id: targetUserId },
       data: {
-        name: name ? name.trim() : undefined,
-        phone: phone ? phone.trim() : undefined,
+        name: name ? String(name).trim().slice(0, 100) : undefined,
+        phone: phone ? String(phone).replace(/\D/g, '').slice(0, 10) : undefined,
         image: image !== undefined ? image : undefined,
       },
       select: {
